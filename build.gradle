@@ -99,7 +99,7 @@ tasks.register('generateAssets') {
             for (int x = 3; x < 13; x++) {
                 for (int y = 2; y < 14; y++) {
                     boolean border = (x == 3 || x == 12 || y == 2 || y == 13)
-                    img.setRGB(x, y, border ? 0xFF111111 : (int) color)
+                    img.setRGB(x, y, border ? (int) 0xFF111111 : (int) color)
                 }
             }
             ImageIO.write(img, "png", new File(texDir, "${name}.png"))
