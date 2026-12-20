@@ -50,17 +50,22 @@ public class CityLifeClient implements ClientModInitializer {
             int cx = this.width / 2;
             int cy = this.height / 2;
 
-            addBtn(cx - 80, cy - 45, 160, 20, "Выбрать ипотеку (4 вида)", 10);
-            addBtn(cx - 80, cy - 20, 160, 20, "Внести 5 000 ₽ по кредиту", 3);
-            addBtn(cx - 80, cy + 5,  160, 20, "Снять 5 000 ₽ наличными", 4);
-            addBtn(cx - 80, cy + 30, 160, 20, "Яндекс.Такси (Центр)", 5);
-            addBtn(cx - 80, cy + 55, 160, 20, "Вызвать полицию / Сдаться", 6);
+            addBtn(cx - 80, cy - 42, 160, 20, "Ипотека (4 программы)", 10);
+            addBtn(cx - 80, cy - 18, 160, 20, "Внести 5 000 ₽ по кредиту", 3);
+            addBtn(cx - 80, cy + 6,  160, 20, "Снять 5 000 ₽ наличными", 4);
+            addBtn(cx - 80, cy + 30, 160, 20, "Игра: Крипто-Кликер (₽)", 11);
+            addBtn(cx - 80, cy + 54, 160, 20, "Яндекс.Такси (Центр)", 5);
+            addBtn(cx - 80, cy + 78, 160, 20, "Сдаться полиции (Снять ★)", 6);
         }
 
         private void addBtn(int x, int y, int w, int h, String label, int actionId) {
             this.addRenderableWidget(Button.builder(Component.literal(label), button -> {
                 if (actionId == 10) {
                     Minecraft.getInstance().setScreen(new MortgageSelectScreen());
+                    return;
+                }
+                if (actionId == 11) {
+                    Minecraft.getInstance().setScreen(new CryptoClickerScreen());
                     return;
                 }
                 FriendlyByteBuf buf = PacketByteBufs.create();
@@ -75,11 +80,50 @@ public class CityLifeClient implements ClientModInitializer {
             this.renderBackground(graphics);
             int cx = this.width / 2;
             int cy = this.height / 2;
-            graphics.fill(cx - 94, cy - 102, cx + 94, cy + 86, 0xFF14141A);
-            graphics.fill(cx - 90, cy - 98, cx + 90, cy + 82, 0xFF232538);
-            graphics.drawCenteredString(this.font, "§bCityOS 4.0", cx, cy - 90, 0xFFFFFF);
-            graphics.drawCenteredString(this.font, "§aКарта: §f" + clientBalance + " ₽", cx, cy - 76, 0xFFFFFF);
-            graphics.drawCenteredString(this.font, "§cДолг: §f" + clientDebt + " ₽", cx, cy - 64, 0xFFFFFF);
+            graphics.fill(cx - 94, cy - 105, cx + 94, cy + 106, 0xFF14141A);
+            graphics.fill(cx - 90, cy - 101, cx + 90, cy + 102, 0xFF1E293B);
+            graphics.drawCenteredString(this.font, "§bCityOS 5.0", cx, cy - 94, 0xFFFFFF);
+            graphics.drawCenteredString(this.font, "§aБаланс: §f" + clientBalance + " ₽", cx, cy - 80, 0xFFFFFF);
+            graphics.drawCenteredString(this.font, "§cДолг: §f" + clientDebt + " ₽", cx, cy - 68, 0xFFFFFF);
+            String stars = clientWanted > 0 ? "§e" + "★".repeat(Math.min(5, clientWanted)) : "§7Нет";
+            graphics.drawCenteredString(this.font, "§9Розыск: " + stars, cx, cy - 56, 0xFFFFFF);
+            super.render(graphics, mouseX, mouseY, delta);
+        }
+    }
+    public static class CryptoClickerScreen extends Screen {
+        private int clicks = 0;
+
+        protected CryptoClickerScreen() {
+            super(Component.literal("Крипто-Кликер"));
+        }
+
+        @Override
+        protected void init() {
+            int cx = this.width / 2;
+            int cy = this.height / 2;
+
+            this.addRenderableWidget(Button.builder(Component.literal("§eМайнить (+100 ₽)"), b -> {
+                clicks++;
+            }).bounds(cx - 75, cy - 10, 150, 25).build());
+
+            this.addRenderableWidget(Button.builder(Component.literal("§aВывести на карту"), b -> {
+                if (clicks > 0) {
+                    FriendlyByteBuf buf = PacketByteBufs.create();
+                    buf.writeInt(clicks * 100);
+                    ClientPlayNetworking.send(CityLive.MINIGAME_REWARD_PACKET, buf);
+                }
+                Minecraft.getInstance().setScreen(null);
+            }).bounds(cx - 75, cy + 25, 150, 20).build());
+        }
+
+        @Override
+        public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+            this.renderBackground(graphics);
+            int cx = this.width / 2;
+            int cy = this.height / 2;
+            graphics.fill(cx - 95, cy - 65, cx + 95, cy + 60, 0xFF0F172A);
+            graphics.drawCenteredString(this.font, "§bCityCoin Майнер", cx, cy - 52, 0xFFFFFF);
+            graphics.drawCenteredString(this.font, "§aНамайнено: §f" + (clicks * 100) + " ₽", cx, cy - 34, 0xFFFFFF);
             super.render(graphics, mouseX, mouseY, delta);
         }
     }
@@ -95,7 +139,7 @@ public class CityLifeClient implements ClientModInitializer {
             int cy = this.height / 2;
 
             addMortgageBtn(cx - 105, cy - 50, "Хрущёвка (40 000 ₽ | 1.5к/д)", 21);
-            addMortgageBtn(cx - 105, cy - 25, "Комфорт 2эт (100 000 ₽ | 3к/д)", 22);
+            addMortgageBtn(cx - 105, cy - 25, "Новостройка (120 000 ₽ | 3к/д)", 22);
             addMortgageBtn(cx - 105, cy,      "Особняк (250 000 ₽ | 6к/д)", 23);
             addMortgageBtn(cx - 105, cy + 25, "Пентхаус (500 000 ₽ | 10к/д)", 24);
 
@@ -194,11 +238,14 @@ public class CityLifeClient implements ClientModInitializer {
             int cx = this.width / 2;
             int cy = this.height / 2;
 
-            addFloorBtn(cx - 60, cy + 35, "1 Этаж (Холл)", 1);
-            addFloorBtn(cx - 60, cy + 10, "2 Этаж (Жилой)", 2);
-            addFloorBtn(cx - 60, cy - 15, "3 Этаж (Люкс)", 3);
-            addFloorBtn(cx - 60, cy - 40, "4 Этаж (Пентхаус)", 4);
-            addFloorBtn(cx - 60, cy - 65, "5 Этаж (Крыша)", 5);
+            for (int f = 1; f <= 8; f++) {
+                int col = (f - 1) % 2;
+                int row = (f - 1) / 2;
+                int bx = cx - 75 + col * 80;
+                int by = cy + 25 - row * 24;
+                String label = (f == 1) ? "1 (Холл)" : (f == 8 ? "8 (Крыша)" : f + " Этаж");
+                addFloorBtn(bx, by, label, f);
+            }
         }
 
         private void addFloorBtn(int x, int y, String label, int floor) {
@@ -207,7 +254,7 @@ public class CityLifeClient implements ClientModInitializer {
                 buf.writeInt(floor);
                 ClientPlayNetworking.send(CityLive.ELEVATOR_ACTION_PACKET, buf);
                 Minecraft.getInstance().setScreen(null);
-            }).bounds(x, y, 120, 20).build());
+            }).bounds(x, y, 72, 20).build());
         }
 
         @Override
@@ -215,8 +262,8 @@ public class CityLifeClient implements ClientModInitializer {
             this.renderBackground(graphics);
             int cx = this.width / 2;
             int cy = this.height / 2;
-            graphics.fill(cx - 75, cy - 90, cx + 75, cy + 65, 0xFF333533);
-            graphics.drawCenteredString(this.font, "§eЛифт CityLive", cx, cy - 80, 0xFFFFFF);
+            graphics.fill(cx - 88, cy - 75, cx + 88, cy + 55, 0xFF1E293B);
+            graphics.drawCenteredString(this.font, "§eЛифт Новостройки", cx, cy - 64, 0xFFFFFF);
             super.render(graphics, mouseX, mouseY, delta);
         }
     }
