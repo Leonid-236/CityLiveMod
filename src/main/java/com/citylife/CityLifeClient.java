@@ -50,18 +50,81 @@ public class CityLifeClient implements ClientModInitializer {
             });
         });
 
+        ClientPlayNetworking.registerGlobalReceiver(CityLive.OPEN_CASINO_PACKET, (client, handler, buf, responseSender) -> {
+            int bal = buf.readInt();
+            client.execute(() -> {
+                clientBalance = bal;
+                client.setScreen(new CasinoScreen());
+            });
+        });
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player != null && client.player.getVehicle() instanceof AbstractMinecart) {
                 float fwd = client.player.input.forwardImpulse;
                 float strafe = client.player.input.leftImpulse;
-                if (fwd != 0 || strafe != 0) {
+                boolean honk = client.player.input.jumping;
+                if (fwd != 0 || strafe != 0 || honk) {
                     FriendlyByteBuf buf = PacketByteBufs.create();
                     buf.writeFloat(fwd);
                     buf.writeFloat(strafe);
+                    buf.writeBoolean(honk);
                     ClientPlayNetworking.send(CityLive.CAR_DRIVE_PACKET, buf);
                 }
             }
         });
+    }
+    public static class CasinoScreen extends Screen {
+        private final Random rng = new Random();
+        private String statusText = "§fВыберите сундук с джекпотом (Ставка: §e2 000 ₽§f)";
+
+        protected CasinoScreen() {
+            super(Component.literal("Казино 1xБлок"));
+        }
+
+        @Override
+        protected void init() {
+            int cx = this.width / 2;
+            int cy = this.height / 2;
+
+            for (int i = 0; i < 3; i++) {
+                int boxNum = i + 1;
+                this.addRenderableWidget(Button.builder(Component.literal("§eСундук #" + boxNum), b -> {
+                    if (clientBalance < 2000) {
+                        statusText = "§cНе хватает денег! Нужно 2 000 ₽";
+                        return;
+                    }
+                    int winBox = rng.nextInt(3) + 1;
+                    FriendlyByteBuf buf = PacketByteBufs.create();
+                    if (boxNum == winBox) {
+                        clientBalance += 4000;
+                        statusText = "§a§lДЖЕКПОТ 777! Выигрыш +4 000 ₽!";
+                        buf.writeInt(4000);
+                    } else {
+                        clientBalance -= 2000;
+                        statusText = "§cПусто! Выигрыш был в сундуке #" + winBox + " (-2 000 ₽)";
+                        buf.writeInt(-2000);
+                    }
+                    ClientPlayNetworking.send(CityLive.MINIGAME_REWARD_PACKET, buf);
+                }).bounds(cx - 115 + i * 78, cy - 5, 74, 24).build());
+            }
+
+            this.addRenderableWidget(Button.builder(Component.literal("§7Выйти из казино"), b -> {
+                Minecraft.getInstance().setScreen(null);
+            }).bounds(cx - 60, cy + 32, 120, 20).build());
+        }
+
+        @Override
+        public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+            this.renderBackground(graphics);
+            int cx = this.width / 2;
+            int cy = this.height / 2;
+            graphics.fill(cx - 130, cy - 75, cx + 130, cy + 65, 0xFF1E1B4B);
+            graphics.fill(cx - 126, cy - 71, cx + 126, cy + 61, 0xFF312E81);
+            graphics.drawCenteredString(this.font, "§6§lКАЗИНО 1xБЛОК — УГАДАЙ СЕЙФ", cx, cy - 60, 0xFFFFFF);
+            graphics.drawCenteredString(this.font, "§aВаш баланс: §f" + clientBalance + " ₽", cx, cy - 42, 0xFFFFFF);
+            graphics.drawCenteredString(this.font, statusText, cx, cy - 24, 0xFFFFFF);
+            super.render(graphics, mouseX, mouseY, delta);
+        }
     }
 
     public static class AtmScreen extends Screen {
@@ -115,13 +178,8 @@ public class CityLifeClient implements ClientModInitializer {
             int cx = this.width / 2;
             int cy = this.height / 2;
 
-            this.addRenderableWidget(Button.builder(Component.literal("§fКупить Ладу Приору (35 000 ₽)"), b -> {
-                sendBuy(31);
-            }).bounds(cx - 105, cy - 20, 210, 22).build());
-
-            this.addRenderableWidget(Button.builder(Component.literal("§eКупить Гелик G63 (150 000 ₽)"), b -> {
-                sendBuy(32);
-            }).bounds(cx - 105, cy + 10, 210, 22).build());
+            this.addRenderableWidget(Button.builder(Component.literal("§fКупить Ладу Приору (35 000 ₽)"), b -> sendBuy(31)).bounds(cx - 105, cy - 20, 210, 22).build());
+            this.addRenderableWidget(Button.builder(Component.literal("§eКупить Гелик G63 (150 000 ₽)"), b -> sendBuy(32)).bounds(cx - 105, cy + 10, 210, 22).build());
         }
 
         private void sendBuy(int actionId) {
@@ -142,6 +200,7 @@ public class CityLifeClient implements ClientModInitializer {
             super.render(graphics, mouseX, mouseY, delta);
         }
     }
+
     public static class PhoneScreen extends Screen {
         protected PhoneScreen() {
             super(Component.literal("Смартфон"));
@@ -184,7 +243,7 @@ public class CityLifeClient implements ClientModInitializer {
             int cy = this.height / 2;
             graphics.fill(cx - 94, cy - 105, cx + 94, cy + 106, 0xFF14141A);
             graphics.fill(cx - 90, cy - 101, cx + 90, cy + 102, 0xFF1E293B);
-            graphics.drawCenteredString(this.font, "§bCityOS 6.0", cx, cy - 94, 0xFFFFFF);
+            graphics.drawCenteredString(this.font, "§bCityOS 7.0 (NFC)", cx, cy - 94, 0xFFFFFF);
             graphics.drawCenteredString(this.font, "§aБаланс: §f" + clientBalance + " ₽", cx, cy - 80, 0xFFFFFF);
             graphics.drawCenteredString(this.font, "§cДолг: §f" + clientDebt + " ₽", cx, cy - 68, 0xFFFFFF);
             String stars = clientWanted > 0 ? "§e" + "★".repeat(Math.min(5, clientWanted)) : "§7Нет";
@@ -370,4 +429,3 @@ public class CityLifeClient implements ClientModInitializer {
         }
     }
 }
-
