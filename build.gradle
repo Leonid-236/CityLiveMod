@@ -7,27 +7,18 @@ plugins {
 }
 
 repositories {
-	// Add repositories to retrieve artifacts from in here.
-	// You should only use this when depending on other mods because
-	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
-	// See https://gradle.org
-	// for more information about repositories.
 }
 
 dependencies {
-	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-
-	// Fabric API. This is technically optional, but you probably want it anyway.
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
 processResources {
 	def version = project.version
 	inputs.property "version", version
-
 	filesMatching("fabric.mod.json") {
 		expand "version": version
 	}
@@ -38,11 +29,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 java {
-	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
-	// if it is present.
-	// If you remove this line, sources will not be generated.
 	withSourcesJar()
-
 	sourceCompatibility = JavaVersion.VERSION_17
 	targetCompatibility = JavaVersion.VERSION_17
 }
@@ -50,78 +37,308 @@ java {
 jar {
 	def projectName = project.name
 	inputs.property "projectName", projectName
-
 	from("LICENSE") {
 		rename { "${it}_$projectName"}
 	}
 }
 
-// configure the maven publication
 publishing {
 	publications {
 		create("mavenJava", MavenPublication) {
 			from components.java
 		}
 	}
-
-	// See https://gradle.org for information on how to set up publishing.
 	repositories {
-		// Add repositories to publish to here.
-		// Notice: This block does NOT have the same function as the block in the top level.
-		// The repositories here will be used for publishing your artifact, not for
-		// retrieving dependencies.
 	}
 }
-
 tasks.register('generateAssets') {
     def base = file("src/main/resources/assets/citylive")
     outputs.dir(base)
 
     doLast {
-        def texDir = new File(base, "textures/item")
-        def modDir = new File(base, "models/item")
+        def itemTexDir = new File(base, "textures/item")
+        def blockTexDir = new File(base, "textures/block")
+        def itemModDir = new File(base, "models/item")
+        def blockModDir = new File(base, "models/block")
+        def stateDir = new File(base, "blockstates")
         def langDir = new File(base, "lang")
-        texDir.mkdirs()
-        modDir.mkdirs()
-        langDir.mkdirs()
+        [itemTexDir, blockTexDir, itemModDir, blockModDir, stateDir, langDir].each { it.mkdirs() }
 
-        def items = [
-            "smartphone": 0xFF1E88E5,
-            "bank_card":  0xFFFFB300,
-            "cash_5000":  0xFF43A047,
-            "house_keys": 0xFFCFD8DC,
-            "contract":   0xFFFFF9C4,
-            "parcel":     0xFF8D6E63
-        ]
-
-        items.each { name, color ->
+        def drawPixels = { File outFile, List<String> rows, Map<String, Integer> palette ->
             def img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
-            for (int x = 3; x < 13; x++) {
-                for (int y = 2; y < 14; y++) {
-                    boolean border = (x == 3 || x == 12 || y == 2 || y == 13)
-                    img.setRGB(x, y, border ? (int) 0xFF111111 : (int) color)
+            for (int y = 0; y < 16; y++) {
+                String row = rows[y]
+                for (int x = 0; x < 16; x++) {
+                    String ch = row.substring(x, x + 1)
+                    int argb = palette.containsKey(ch) ? (int) palette[ch] : 0x00000000
+                    img.setRGB(x, y, argb)
                 }
             }
-            ImageIO.write(img, "png", new File(texDir, "${name}.png"))
-            new File(modDir, "${name}.json").text = '{"parent":"item/generated","textures":{"layer0":"citylive:item/' + name + '"}}'
+            ImageIO.write(img, "png", outFile)
         }
 
-        new File(langDir, "ru_ru.json").text = '''{
-  "item.citylive.smartphone": "Смартфон CityOS",
-  "item.citylive.bank_card": "Банковская карта",
-  "item.citylive.cash_5000": "Купюра 5 000 ₽",
-  "item.citylive.house_keys": "Ключи от квартиры",
-  "item.citylive.contract": "Договор ипотеки",
-  "item.citylive.parcel": "Посылка Почты России"
-}'''
-        new File(langDir, "en_us.json").text = '''{
-  "item.citylive.smartphone": "Smartphone CityOS",
-  "item.citylive.bank_card": "Bank Card",
-  "item.citylive.cash_5000": "5000 RUB Note",
-  "item.citylive.house_keys": "Apartment Keys",
-  "item.citylive.contract": "Mortgage Contract",
-  "item.citylive.parcel": "Russian Post Parcel"
-}'''
+        drawPixels(new File(itemTexDir, "smartphone.png"), [
+            "................",
+            "....OOOOOOOO....",
+            "...OSSSSSSSSO...",
+            "...OSSSOOSSO....",
+            "...OSBBBBBBBO...",
+            "...OSBGGGGGBO...",
+            "...OSBGGGGGBO...",
+            "...OSBYYYYYBO...",
+            "...OSBYYYYYBO...",
+            "...OSBRRRRRBO...",
+            "...OSBBBBBBBO...",
+            "...OSSSSSSSSO...",
+            "...OSSSSOSSO....",
+            "....OOOOOOOO....",
+            "................",
+            "................"
+        ], ["O": 0xFF18181B, "S": 0xFF27272A, "B": 0xFF0EA5E9, "G": 0xFF22C55E, "Y": 0xFFFACC15, "R": 0xFFEF4444])
+
+        drawPixels(new File(itemTexDir, "bank_card.png"), [
+            "................",
+            "................",
+            "..GGGGGGGGGGGG..",
+            ".GLLLLLLLLLLLLG.",
+            ".GLDDDDDDDDDDLG.",
+            ".GLLLLLLLLLLLLG.",
+            ".GLLYYYLLLLLLLG.",
+            ".GLLYYYLLWWWWLG.",
+            ".GLLLLLLLLLLLLG.",
+            ".GLLWWWWWWWWLLG.",
+            ".GLLLLLLLLLLLLG.",
+            "..GGGGGGGGGGGG..",
+            "................",
+            "................",
+            "................",
+            "................"
+        ], ["G": 0xFF065F46, "L": 0xFF10B981, "D": 0xFF1F2937, "Y": 0xFFFBBF24, "W": 0xFFD1FAE5])
+
+        drawPixels(new File(itemTexDir, "cash_5000.png"), [
+            "................",
+            "................",
+            ".RRRRRRRRRRRRRR.",
+            ".ROOOOOOOOOOOOR.",
+            ".ROWWWWWWWWWWOR.",
+            ".ROWWRRWWYYWWOR.",
+            ".ROWWRRWWYYWWOR.",
+            ".ROWWWWWWWWWWOR.",
+            ".ROWGGGGGGGGWOR.",
+            ".ROWWWWWWWWWWOR.",
+            ".ROOOOOOOOOOOOR.",
+            ".RRRRRRRRRRRRRR.",
+            "................",
+            "................",
+            "................",
+            "................"
+        ], ["R": 0xFF991B1B, "O": 0xFFEA580C, "W": 0xFFFEF3C7, "Y": 0xFFD97706, "G": 0xFF15803D])
+
+        drawPixels(new File(itemTexDir, "house_keys.png"), [
+            "................",
+            ".....BBBB.......",
+            "....B....B......",
+            "....B....B......",
+            ".....BBBB.......",
+            "......MM........",
+            ".....MMMM.......",
+            "....MM..MM......",
+            ".....MMMM.......",
+            "......MM........",
+            "......MMMM......",
+            "......MM........",
+            "......MMMMM.....",
+            "......MM........",
+            "................",
+            "................"
+        ], ["B": 0xFF2563EB, "M": 0xFFCBD5E1])
+
+        drawPixels(new File(itemTexDir, "contract.png"), [
+            "................",
+            "...WWWWWWWWWW...",
+            "..WGGGGGGGGGGW..",
+            "..WWWWWWWWWWWW..",
+            "..WGGGGGGGGGGW..",
+            "..WWWWWWWWWWWW..",
+            "..WGGGGGGWWWW...",
+            "..WWWWWWWWWWWW..",
+            "..WGGGGWWWWWWW..",
+            "..WWWWWWWBBWWW..",
+            "..WWWRRWWBBWWW..",
+            "...WWWWWWWWWW...",
+            "................",
+            "................",
+            "................",
+            "................"
+        ], ["W": 0xFFF8FAFC, "G": 0xFF64748B, "B": 0xFF2563EB, "R": 0xFFDC2626])
+
+        drawPixels(new File(itemTexDir, "parcel.png"), [
+            "................",
+            "................",
+            "..CCCCCCCCCCCC..",
+            ".CDDDDDDDDDDDDC.",
+            ".CBBBBBBBBBBBBC.",
+            ".CDDDWWWWWWDDDC.",
+            ".CDDDWGGGGWDDDC.",
+            ".CDDDWWWWWWDDDC.",
+            ".CDDDDDDDDDDDDC.",
+            ".CBBBBBBBBBBBBC.",
+            ".CDDDDDDDDDDDDC.",
+            "..CCCCCCCCCCCC..",
+            "................",
+            "................",
+            "................",
+            "................"
+        ], ["C": 0xFF92400E, "D": 0xFFB45309, "B": 0xFF1D4ED8, "W": 0xFFFFFFFF, "G": 0xFF94A3B8])
+
+        ["smartphone", "bank_card", "cash_5000", "house_keys", "contract", "parcel"].each { name ->
+            new File(itemModDir, "${name}.json").text = '{"parent":"item/generated","textures":{"layer0":"citylive:item/' + name + '"}}'
+        }
+        drawPixels(new File(blockTexDir, "atm_front.png"), [
+            "MMMMMMMMMMMMMMMM",
+            "MGGGGGGGGGGGGGGM",
+            "MGLLLLLLLLLLLLGM",
+            "MGLLWWWWWWWWLLGM",
+            "MGLLWGGGGGGWLLGM",
+            "MGLLWWWWWWWWLLGM",
+            "MGLLLLLLLLLLLLGM",
+            "MGGGGGGGGGGGGGGM",
+            "MMMMMMMMMMMMMMMM",
+            "MMKKKKKKMMCCCCMM",
+            "MMKKKKKKMMMMMMMM",
+            "MMKKKKKKMMSSSSMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM"
+        ], ["M": 0xFF334155, "G": 0xFF065F46, "L": 0xFF10B981, "W": 0xFFECFEFF, "K": 0xFF94A3B8, "C": 0xFF0EA5E9, "S": 0xFF0F172A])
+
+        drawPixels(new File(blockTexDir, "atm_side.png"), [
+            "MMMMMMMMMMMMMMMM",
+            "MGGGGGGGGGGGGGGM",
+            "MGGGGGGGGGGGGGGM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM"
+        ], ["M": 0xFF334155, "G": 0xFF10B981])
+
+        drawPixels(new File(blockTexDir, "elevator_panel.png"), [
+            "MMMMMMMMMMMMMMMM",
+            "MLLLLLLLLLLLLLLM",
+            "MLDDDDDDDDDDDDLM",
+            "MLDDYYYYYYYYDDLM",
+            "MLDDDDDDDDDDDDLM",
+            "MLLLLLLLLLLLLLLM",
+            "MLLLLLWWWWLLLLLM",
+            "MLLLLWWWWWWLLLLM",
+            "MLLLLLLLLLLLLLLM",
+            "MLLLLWWWWWWLLLLM",
+            "MLLLLLWWWWLLLLLM",
+            "MLLLLLLLLLLLLLLM",
+            "MLLLLLLLLLLLLLLM",
+            "MLLLLLLLLLLLLLLM",
+            "MLLLLLLLLLLLLLLM",
+            "MMMMMMMMMMMMMMMM"
+        ], ["M": 0xFF475569, "L": 0xFF94A3B8, "D": 0xFF0F172A, "Y": 0xFFFACC15, "W": 0xFF38BDF8])
+
+        drawPixels(new File(blockTexDir, "sign_pyaterochka.png"), [
+            "RRRRRRRRRRRRRRRR",
+            "RRRRRRRRGGGGGRRR",
+            "RRRRRRRGGGGGRRRR",
+            "RRRRWWWWWWWWWRRR",
+            "RRRRWWWWWWWWWRRR",
+            "RRRRWWWWRRRRRRRR",
+            "RRRRWWWWWWWWRRRR",
+            "RRRRWWWWWWWWWRRR",
+            "RRRRRRRRRWWWWRRR",
+            "RRRRRRRRRWWWWRRR",
+            "RRRRWWWWWWWWWRRR",
+            "RRRRWWWWWWWWRRRR",
+            "RRRRRRRRRRRRRRRR",
+            "RRRRRRRRRRRRRRRR",
+            "RRRRRRRRRRRRRRRR",
+            "RRRRRRRRRRRRRRRR"
+        ], ["R": 0xFFDC2626, "W": 0xFFFFFFFF, "G": 0xFF16A34A])
+
+        drawPixels(new File(blockTexDir, "sign_bank.png"), [
+            "BBBBBBBBBBBBBBBB",
+            "BYYYYYYYYYYYYYYB",
+            "BBBBWWWWWWWWBBBB",
+            "BBBBWWYYYYWWBBBB",
+            "BBBBWWYYYYWWBBBB",
+            "BBBBWWWWWWWWBBBB",
+            "BBBBWWBBBBBBBBBB",
+            "BBBBWWWWWWBBBBBB",
+            "BBBBWWBBBBBBBBBB",
+            "BBBBWWWWWWBBBBBB",
+            "BBBBWWBBBBBBBBBB",
+            "BBBBWWBBBBBBBBBB",
+            "BBBBBBBBBBBBBBBB",
+            "BYYYYYYYYYYYYYYB",
+            "BBBBBBBBBBBBBBBB",
+            "BBBBBBBBBBBBBBBB"
+        ], ["B": 0xFF1E3A8A, "Y": 0xFFFACC15, "W": 0xFFFFFFFF])
+
+        drawPixels(new File(blockTexDir, "sign_police.png"), [
+            "DDDDDDDDDDDDDDDD",
+            "DBBBBBBRRRRRRRRD",
+            "DBBBBBBRRRRRRRRD",
+            "DBBWWBBRRWWWWWRD",
+            "DBBWWBBRRWWBBRRD",
+            "DBBBBBBRRRRRRRRD",
+            "DBBBBBBRRRRRRRRD",
+            "DDDDDDDDDDDDDDDD",
+            "DWWWWWWWWWWWWWWD",
+            "DDDDDDDDDDDDDDDD",
+            "DBBBBBBRRRRRRRRD",
+            "DBBBBBBRRRRRRRRD",
+            "DDDDDDDDDDDDDDDD",
+            "DDDDDDDDDDDDDDDD",
+            "DDDDDDDDDDDDDDDD",
+            "DDDDDDDDDDDDDDDD"
+        ], ["D": 0xFF0F172A, "B": 0xFF2563EB, "R": 0xFFDC2626, "W": 0xFFFFFFFF])
+
+        drawPixels(new File(blockTexDir, "sign_post.png"), [
+            "BBBBBBBBBBBBBBBB",
+            "BBBBBBBBBBBBBBBB",
+            "BBWWWWWWWWWWWWBB",
+            "BBWWBBBBBBBBWWBB",
+            "BBWBBWWWWWWBBWBB",
+            "BBWBBBWWWWBBBWBB",
+            "BBWBBBBWWBBBBWBB",
+            "BBWBBBBBBBBBBWBB",
+            "BBWBBBBBBBBBBWBB",
+            "BBWWWWWWWWWWWWBB",
+            "BBBBBBBBBBBBBBBB",
+            "BBBBBBBBBBBBBBBB",
+            "BBBBBBBBBBBBBBBB",
+            "BBBBBBBBBBBBBBBB",
+            "BBBBBBBBBBBBBBBB",
+            "BBBBBBBBBBBBBBBB"
+        ], ["B": 0xFF1D4ED8, "W": 0xFFFFFFFF])
+
+        new File(blockModDir, "atm.json").text = '{"parent":"minecraft:block/orientable","textures":{"top":"citylive:block/atm_side","front":"citylive:block/atm_front","side":"citylive:block/atm_side"}}'
+        new File(stateDir, "atm.json").text = '{"variants":{"":{"model":"citylive:block/atm"}}}'
+        new File(itemModDir, "atm.json").text = '{"parent":"citylive:block/atm"}'
+
+        ["elevator_panel", "sign_pyaterochka", "sign_bank", "sign_police", "sign_post"].each { bname ->
+            new File(blockModDir, "${bname}.json").text = '{"parent":"minecraft:block/cube_all","textures":{"all":"citylive:block/' + bname + '"}}'
+            new File(stateDir, "${bname}.json").text = '{"variants":{"":{"model":"citylive:block/' + bname + '"}}}'
+            new File(itemModDir, "${bname}.json").text = '{"parent":"citylive:block/' + bname + '"}'
+        }
+
+        new File(langDir, "ru_ru.json").text = '{"item.citylive.smartphone":"Смартфон CityOS","item.citylive.bank_card":"Банковская карта","item.citylive.cash_5000":"Купюра 5 000 ₽","item.citylive.house_keys":"Ключи от квартиры","item.citylive.contract":"Договор ипотеки","item.citylive.parcel":"Посылка Почты России","block.citylive.atm":"Банкомат CityBank","block.citylive.elevator_panel":"Панель вызова лифта","block.citylive.sign_pyaterochka":"Вывеска Пятёрочка","block.citylive.sign_bank":"Вывеска БАНК","block.citylive.sign_police":"Вывеска ПОЛИЦИЯ","block.citylive.sign_post":"Вывеска ПОЧТА РОССИИ"}'
+        new File(langDir, "en_us.json").text = '{"item.citylive.smartphone":"Smartphone CityOS","item.citylive.bank_card":"Bank Card","item.citylive.cash_5000":"5000 RUB Note","item.citylive.house_keys":"Apartment Keys","item.citylive.contract":"Mortgage Contract","item.citylive.parcel":"Russian Post Parcel","block.citylive.atm":"ATM CityBank","block.citylive.elevator_panel":"Elevator Panel","block.citylive.sign_pyaterochka":"Pyaterochka Sign","block.citylive.sign_bank":"Bank Sign","block.citylive.sign_police":"Police Sign","block.citylive.sign_post":"Post Office Sign"}'
     }
 }
 
