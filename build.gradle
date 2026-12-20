@@ -69,12 +69,12 @@ publishing {
 		// retrieving dependencies.
 	}
 }
-tasks.withType(JavaCompile).configureEach {
-    it.options.release = 17
-}
+
 tasks.register('generateAssets') {
+    def base = file("src/main/resources/assets/citylive")
+    outputs.dir(base)
+
     doLast {
-        def base = file("src/main/resources/assets/citylive")
         def texDir = new File(base, "textures/item")
         def modDir = new File(base, "models/item")
         def langDir = new File(base, "lang")
@@ -121,4 +121,5 @@ tasks.register('generateAssets') {
 }'''
     }
 }
+
 processResources.dependsOn generateAssets
