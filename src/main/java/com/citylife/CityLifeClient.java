@@ -1,6 +1,7 @@
 package com.citylive;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.Minecraft;
@@ -9,6 +10,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
 
 import java.util.Random;
 
@@ -23,11 +25,12 @@ public class CityLifeClient implements ClientModInitializer {
             int bal = buf.readInt();
             int debt = buf.readInt();
             int wanted = buf.readInt();
+            boolean isAtm = buf.readBoolean();
             client.execute(() -> {
                 clientBalance = bal;
                 clientDebt = debt;
                 clientWanted = wanted;
-                client.setScreen(new PhoneScreen());
+                client.setScreen(isAtm ? new AtmScreen() : new PhoneScreen());
             });
         });
 
@@ -38,8 +41,107 @@ public class CityLifeClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(CityLive.OPEN_MINIGAME_PACKET, (client, handler, buf, responseSender) -> {
             client.execute(() -> client.setScreen(new CashierMinigameScreen()));
         });
+
+        ClientPlayNetworking.registerGlobalReceiver(CityLive.OPEN_AUTOSALON_PACKET, (client, handler, buf, responseSender) -> {
+            int bal = buf.readInt();
+            client.execute(() -> {
+                clientBalance = bal;
+                client.setScreen(new AutoSalonScreen());
+            });
+        });
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.player != null && client.player.getVehicle() instanceof AbstractMinecart) {
+                float fwd = client.player.input.forwardImpulse;
+                float strafe = client.player.input.leftImpulse;
+                if (fwd != 0 || strafe != 0) {
+                    FriendlyByteBuf buf = PacketByteBufs.create();
+                    buf.writeFloat(fwd);
+                    buf.writeFloat(strafe);
+                    ClientPlayNetworking.send(CityLive.CAR_DRIVE_PACKET, buf);
+                }
+            }
+        });
     }
 
+    public static class AtmScreen extends Screen {
+        protected AtmScreen() {
+            super(Component.literal("Банкомат CityBank"));
+        }
+
+        @Override
+        protected void init() {
+            int cx = this.width / 2;
+            int cy = this.height / 2;
+
+            addAtmBtn(cx - 85, cy - 25, 170, 20, "§aСнять 5 000 ₽ наличными", 4);
+            addAtmBtn(cx - 85, cy,      170, 20, "§eОплатить 5 000 ₽ ипотеки", 3);
+            addAtmBtn(cx - 85, cy + 25, 170, 20, "§bПрограммы ипотеки", 10);
+        }
+
+        private void addAtmBtn(int x, int y, int w, int h, String label, int actionId) {
+            this.addRenderableWidget(Button.builder(Component.literal(label), b -> {
+                if (actionId == 10) {
+                    Minecraft.getInstance().setScreen(new MortgageSelectScreen());
+                    return;
+                }
+                FriendlyByteBuf buf = PacketByteBufs.create();
+                buf.writeInt(actionId);
+                ClientPlayNetworking.send(CityLive.PHONE_ACTION_PACKET, buf);
+                Minecraft.getInstance().setScreen(null);
+            }).bounds(x, y, w, h).build());
+        }
+
+        @Override
+        public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+            this.renderBackground(graphics);
+            int cx = this.width / 2;
+            int cy = this.height / 2;
+            graphics.fill(cx - 105, cy - 75, cx + 105, cy + 65, 0xFF064E3B);
+            graphics.fill(cx - 101, cy - 71, cx + 101, cy + 61, 0xFF0F172A);
+            graphics.drawCenteredString(this.font, "§a§lБАНКОМАТ CITYBANK", cx, cy - 62, 0xFFFFFF);
+            graphics.drawCenteredString(this.font, "§fБаланс карты: §a" + clientBalance + " ₽", cx, cy - 46, 0xFFFFFF);
+            super.render(graphics, mouseX, mouseY, delta);
+        }
+    }
+
+    public static class AutoSalonScreen extends Screen {
+        protected AutoSalonScreen() {
+            super(Component.literal("Автосалон Lada & Lux"));
+        }
+
+        @Override
+        protected void init() {
+            int cx = this.width / 2;
+            int cy = this.height / 2;
+
+            this.addRenderableWidget(Button.builder(Component.literal("§fКупить Ладу Приору (35 000 ₽)"), b -> {
+                sendBuy(31);
+            }).bounds(cx - 105, cy - 20, 210, 22).build());
+
+            this.addRenderableWidget(Button.builder(Component.literal("§eКупить Гелик G63 (150 000 ₽)"), b -> {
+                sendBuy(32);
+            }).bounds(cx - 105, cy + 10, 210, 22).build());
+        }
+
+        private void sendBuy(int actionId) {
+            FriendlyByteBuf buf = PacketByteBufs.create();
+            buf.writeInt(actionId);
+            ClientPlayNetworking.send(CityLive.PHONE_ACTION_PACKET, buf);
+            Minecraft.getInstance().setScreen(null);
+        }
+
+        @Override
+        public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+            this.renderBackground(graphics);
+            int cx = this.width / 2;
+            int cy = this.height / 2;
+            graphics.fill(cx - 118, cy - 65, cx + 118, cy + 50, 0xFF1E293B);
+            graphics.drawCenteredString(this.font, "§e§lАВТОСАЛОН LADA & LUX", cx, cy - 54, 0xFFFFFF);
+            graphics.drawCenteredString(this.font, "§7Ваш баланс: §a" + clientBalance + " ₽", cx, cy - 38, 0xFFFFFF);
+            super.render(graphics, mouseX, mouseY, delta);
+        }
+    }
     public static class PhoneScreen extends Screen {
         protected PhoneScreen() {
             super(Component.literal("Смартфон"));
@@ -82,7 +184,7 @@ public class CityLifeClient implements ClientModInitializer {
             int cy = this.height / 2;
             graphics.fill(cx - 94, cy - 105, cx + 94, cy + 106, 0xFF14141A);
             graphics.fill(cx - 90, cy - 101, cx + 90, cy + 102, 0xFF1E293B);
-            graphics.drawCenteredString(this.font, "§bCityOS 5.0", cx, cy - 94, 0xFFFFFF);
+            graphics.drawCenteredString(this.font, "§bCityOS 6.0", cx, cy - 94, 0xFFFFFF);
             graphics.drawCenteredString(this.font, "§aБаланс: §f" + clientBalance + " ₽", cx, cy - 80, 0xFFFFFF);
             graphics.drawCenteredString(this.font, "§cДолг: §f" + clientDebt + " ₽", cx, cy - 68, 0xFFFFFF);
             String stars = clientWanted > 0 ? "§e" + "★".repeat(Math.min(5, clientWanted)) : "§7Нет";
@@ -90,6 +192,7 @@ public class CityLifeClient implements ClientModInitializer {
             super.render(graphics, mouseX, mouseY, delta);
         }
     }
+
     public static class CryptoClickerScreen extends Screen {
         private int clicks = 0;
 
@@ -127,7 +230,6 @@ public class CityLifeClient implements ClientModInitializer {
             super.render(graphics, mouseX, mouseY, delta);
         }
     }
-
     public static class MortgageSelectScreen extends Screen {
         protected MortgageSelectScreen() {
             super(Component.literal("Выбор ипотеки"));
@@ -268,3 +370,4 @@ public class CityLifeClient implements ClientModInitializer {
         }
     }
 }
+
