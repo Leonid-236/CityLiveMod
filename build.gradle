@@ -72,3 +72,53 @@ publishing {
 tasks.withType(JavaCompile).configureEach {
     it.options.release = 17
 }
+tasks.register('generateAssets') {
+    doLast {
+        def base = file("src/main/resources/assets/citylive")
+        def texDir = new File(base, "textures/item")
+        def modDir = new File(base, "models/item")
+        def langDir = new File(base, "lang")
+        texDir.mkdirs()
+        modDir.mkdirs()
+        langDir.mkdirs()
+
+        def items = [
+            "smartphone": 0xFF1E88E5,
+            "bank_card":  0xFFFFB300,
+            "cash_5000":  0xFF43A047,
+            "house_keys": 0xFFCFD8DC,
+            "contract":   0xFFFFF9C4,
+            "parcel":     0xFF8D6E63
+        ]
+
+        items.each { name, color ->
+            def img = new java.awt.image.BufferedImage(16, 16, java.awt.image.TYPE_INT_ARGB)
+            for (int x = 3; x < 13; x++) {
+                for (int y = 2; y < 14; y++) {
+                    boolean border = (x == 3 || x == 12 || y == 2 || y == 13)
+                    img.setRGB(x, y, border ? 0xFF111111 : (int) color)
+                }
+            }
+            javax.imageio.ImageIO.write(img, "png", new File(texDir, "${name}.png"))
+            new File(modDir, "${name}.json").text = '{"parent":"item/generated","textures":{"layer0":"citylive:item/' + name + '"}}'
+        }
+
+        new File(langDir, "ru_ru.json").text = '''{
+  "item.citylive.smartphone": "Смартфон CityOS",
+  "item.citylive.bank_card": "Банковская карта",
+  "item.citylive.cash_5000": "Купюра 5 000 ₽",
+  "item.citylive.house_keys": "Ключи от квартиры",
+  "item.citylive.contract": "Договор ипотеки",
+  "item.citylive.parcel": "Посылка Почты России"
+}'''
+        new File(langDir, "en_us.json").text = '''{
+  "item.citylive.smartphone": "Smartphone CityOS",
+  "item.citylive.bank_card": "Bank Card",
+  "item.citylive.cash_5000": "5000 RUB Note",
+  "item.citylive.house_keys": "Apartment Keys",
+  "item.citylive.contract": "Mortgage Contract",
+  "item.citylive.parcel": "Russian Post Parcel"
+}'''
+    }
+}
+processResources.dependsOn generateAssets
