@@ -16,10 +16,10 @@
 	"environment": "*",
 	  "entrypoints": {
     "main": [
-      "com.citylife.CityLife"
+      "com.citylive.CityLive"
     ],
     "client": [
-      "com.citylife.CityLifeClient"
+      "com.citylive.CityLifeClient"
     ]
   },
 	"mixins": [
