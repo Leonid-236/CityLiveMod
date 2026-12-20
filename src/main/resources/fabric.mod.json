@@ -14,11 +14,14 @@
 	"license": "CC0-1.0",
 	"icon": "assets/citylive/icon.png",
 	"environment": "*",
-	"entrypoints": {
-		"main": [
-			"com.citylife.Citylive"
-		]
-	},
+	  "entrypoints": {
+    "main": [
+      "com.citylife.CityLife"
+    ],
+    "client": [
+      "com.citylife.CityLifeClient"
+    ]
+  },
 	"mixins": [
 		"citylive.mixins.json"
 	],
