@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -44,8 +45,10 @@ import java.util.*;
 public class CityLive implements ModInitializer {
     public static final ResourceLocation OPEN_PHONE_PACKET = new ResourceLocation("citylive", "open_phone");
     public static final ResourceLocation OPEN_ELEVATOR_PACKET = new ResourceLocation("citylive", "open_elevator");
+    public static final ResourceLocation OPEN_MINIGAME_PACKET = new ResourceLocation("citylive", "open_minigame");
     public static final ResourceLocation PHONE_ACTION_PACKET = new ResourceLocation("citylive", "phone_action");
     public static final ResourceLocation ELEVATOR_ACTION_PACKET = new ResourceLocation("citylive", "elevator_action");
+    public static final ResourceLocation MINIGAME_REWARD_PACKET = new ResourceLocation("citylive", "minigame_reward");
 
     public static final Item SMARTPHONE = new Item(new FabricItemSettings().stacksTo(1));
     public static final Item BANK_CARD = new Item(new FabricItemSettings().stacksTo(1));
@@ -69,8 +72,10 @@ public class CityLive implements ModInitializer {
 
     private static final Map<UUID, Integer> balance = new HashMap<>();
     private static final Map<UUID, Integer> debt = new HashMap<>();
+    private static final Map<UUID, Integer> dailyPayment = new HashMap<>();
     private static final Map<UUID, Integer> overdueDays = new HashMap<>();
     private static final Map<UUID, Integer> jailTicks = new HashMap<>();
+    private static final Map<UUID, Integer> wantedLevel = new HashMap<>();
     private static final Set<String> builtWorlds = new HashSet<>();
     private static BlockPos lastCityOrigin = null;
     private static final Random rng = new Random();
@@ -96,21 +101,21 @@ public class CityLive implements ModInitializer {
                 builtWorlds.add(worldKey);
                 lastCityOrigin = player.blockPosition().offset(6, 0, 6);
                 buildMegapolisAndVillage(world, lastCityOrigin);
-                player.sendSystemMessage(Component.literal("§6[Мегаполис] §fДобро пожаловать! Построены: Банк, Пятёрочка, Полиция, Букмекер, Почта, Дома и Деревня!"));
+                player.sendSystemMessage(Component.literal("§6[Мегаполис] §fДобро пожаловать! Построены: Банк, Пятёрочка, Полиция, 1xБлок, Почта, Многоэтажка с лифтом и Деревня!"));
             }
         });
 
         UseItemCallback.EVENT.register((player, world, hand) -> {
             ItemStack stack = player.getItemInHand(hand);
             if (!world.isClientSide && hand == InteractionHand.MAIN_HAND) {
-                if (stack.is(SMARTPHONE)) {
-                    ServerPlayNetworking.send((ServerPlayer) player, OPEN_PHONE_PACKET, PacketByteBufs.create());
+                if (stack.is(SMARTPHONE) || stack.is(BANK_CARD)) {
+                    openPhoneFor((ServerPlayer) player);
                     return InteractionResultHolder.success(stack);
                 } else if (stack.is(CASH_5000)) {
                     stack.shrink(1);
                     int money = balance.getOrDefault(player.getUUID(), 5000) + 5000;
                     balance.put(player.getUUID(), money);
-                    player.sendSystemMessage(Component.literal("§a[Банк] §fКупюра 5 000 ₽ зачислена на карту! Баланс: §e" + money + " ₽"));
+                    player.sendSystemMessage(Component.literal("§a[Банкомат] §fКупюра 5 000 ₽ зачислена на карту! Баланс: §e" + money + " ₽"));
                     return InteractionResultHolder.success(stack);
                 } else if (stack.is(PARCEL)) {
                     stack.shrink(1);
@@ -120,7 +125,7 @@ public class CityLive implements ModInitializer {
                         player.sendSystemMessage(Component.literal("§6[Почта] §fВ посылке оказались 2 алмаза! Чудо какое-то!"));
                     } else if (r == 1) {
                         player.getInventory().add(new ItemStack(Items.BAKED_POTATO, 8));
-                        player.sendSystemMessage(Component.literal("§e[Почта] §fВ посылке тёплая картошка от бабушки из деревни!"));
+                        player.sendSystemMessage(Component.literal("§6[Почта] §fВ посылке тёплая картошка от бабушки из деревни!"));
                     } else {
                         player.getInventory().add(new ItemStack(CASH_5000, 1));
                         player.sendSystemMessage(Component.literal("§a[Почта] §fПеревод в конверте: +5 000 ₽ наличными!"));
@@ -138,8 +143,8 @@ public class CityLive implements ModInitializer {
                 int loan = debt.getOrDefault(player.getUUID(), 0);
 
                 if (name.contains("Банкир")) {
-                    ServerPlayNetworking.send((ServerPlayer) player, OPEN_PHONE_PACKET, PacketByteBufs.create());
-                    player.sendSystemMessage(Component.literal("§e[Банкир] §fОформляем ипотеку под 29% годовых? Шучу, выберите пункт в меню!"));
+                    openPhoneFor((ServerPlayer) player);
+                    player.sendSystemMessage(Component.literal("§e[Банкир] §fВыберите программу ипотеки в приложении банка!"));
                     return InteractionResult.SUCCESS;
                 } else if (name.contains("Галя")) {
                     if (player.isShiftKeyDown()) {
@@ -152,21 +157,21 @@ public class CityLive implements ModInitializer {
                             player.sendSystemMessage(Component.literal("§c[Галя] §fОхрана! У гражданина не хватает 300 ₽ на доширак!"));
                         }
                     } else {
-                        balance.put(player.getUUID(), money + 1800);
-                        player.sendSystemMessage(Component.literal("§a[Пятёрочка] §fВы разложили товар по полкам! Смена оплачена: §e+1 800 ₽§f. (Shift+ПКМ — купить еду)"));
+                        ServerPlayNetworking.send((ServerPlayer) player, OPEN_MINIGAME_PACKET, PacketByteBufs.create());
+                        player.sendSystemMessage(Component.literal("§a[Пятёрочка] §fСадись за кассу! Пробивай товары на время!"));
                     }
                     return InteractionResult.SUCCESS;
                 } else if (name.contains("Букмекер")) {
                     if (money >= 2000) {
                         if (rng.nextBoolean()) {
                             balance.put(player.getUUID(), money + 2000);
-                            player.sendSystemMessage(Component.literal("§a[1xБлок] §fЗАШЛО! Ваша ставка 2 000 ₽ сыграла! Выигрыш: §e+4 000 ₽§f!"));
+                            player.sendSystemMessage(Component.literal("§a[1xБлок] §fЗАНОС! Ваша ставка 2 000 ₽ сыграла! Выигрыш: §e+4 000 ₽!"));
                         } else {
                             balance.put(player.getUUID(), money - 2000);
-                            player.sendSystemMessage(Component.literal("§c[1xБлок] §fКрипер забил автогол на 90-й минуте... Ставка 2 000 ₽ сгорела!"));
+                            player.sendSystemMessage(Component.literal("§c[1xБлок] §fКурьер забил автогол на 90-й минуте... Ставка 2 000 ₽ сгорела!"));
                         }
                     } else {
-                        player.sendSystemMessage(Component.literal("§c[Букмекер] §fМинимальная ставка — 2 000 ₽. Сначала заработай в Пятёрочке!"));
+                        player.sendSystemMessage(Component.literal("§c[Букмекер] §fМинимальная ставка — 2 000 ₽. Сначала поработай на кассе в Пятёрочке!"));
                     }
                     return InteractionResult.SUCCESS;
                 } else if (name.contains("Печкин")) {
@@ -184,7 +189,7 @@ public class CityLive implements ModInitializer {
                     if (money >= 15000) {
                         balance.put(player.getUUID(), money - 15000);
                         player.getInventory().add(new ItemStack(HOUSE_KEYS));
-                        player.sendSystemMessage(Component.literal("§a[Деревня] §fПоздравляем! Вы купили дачный домик в деревне за §e15 000 ₽§f без всякой ипотеки!"));
+                        player.sendSystemMessage(Component.literal("§6[Деревня] §fПоздравляем! Вы купили дачный домик в деревне за §e15 000 ₽§f без всякой ипотеки!"));
                     } else {
                         player.sendSystemMessage(Component.literal("§e[Староста] §fДомик в деревне стоит §e15 000 ₽§f наличными или с карты. Подкопите!"));
                     }
@@ -195,11 +200,27 @@ public class CityLive implements ModInitializer {
         });
 
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
-            if (!world.isClientSide && hand == InteractionHand.MAIN_HAND && world.getBlockState(hitResult.getBlockPos()).is(Blocks.IRON_BLOCK)) {
-                ServerPlayNetworking.send((ServerPlayer) player, OPEN_ELEVATOR_PACKET, PacketByteBufs.create());
-                return InteractionResult.SUCCESS;
+            if (!world.isClientSide && hand == InteractionHand.MAIN_HAND) {
+                BlockState state = world.getBlockState(hitResult.getBlockPos());
+                if (state.is(Blocks.IRON_BLOCK)) {
+                    ServerPlayNetworking.send((ServerPlayer) player, OPEN_ELEVATOR_PACKET, PacketByteBufs.create());
+                    return InteractionResult.SUCCESS;
+                } else if (state.is(Blocks.EMERALD_BLOCK)) {
+                    openPhoneFor((ServerPlayer) player);
+                    player.sendSystemMessage(Component.literal("§a[Банкомат] §fКарта принята! Выберите операцию на экране."));
+                    return InteractionResult.SUCCESS;
+                }
             }
             return InteractionResult.PASS;
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(MINIGAME_REWARD_PACKET, (server, player, handler, buf, responseSender) -> {
+            int reward = buf.readInt();
+            server.execute(() -> {
+                int money = balance.getOrDefault(player.getUUID(), 5000) + reward;
+                balance.put(player.getUUID(), money);
+                player.sendSystemMessage(Component.literal("§a[Пятёрочка] §fСмена на кассе завершена! Зарплата: §e+" + reward + " ₽§f. Баланс: §a" + money + " ₽"));
+            });
         });
 
         ServerPlayNetworking.registerGlobalReceiver(PHONE_ACTION_PACKET, (server, player, handler, buf, responseSender) -> {
@@ -208,29 +229,32 @@ public class CityLive implements ModInitializer {
                 int money = balance.getOrDefault(player.getUUID(), 5000);
                 int loan = debt.getOrDefault(player.getUUID(), 0);
 
-                if (action == 1) {
-                    player.sendSystemMessage(Component.literal("§a[Банк] §fБаланс: §e" + money + " ₽ §f| Долг по ипотеке: §c" + loan + " ₽"));
-                } else if (action == 2) {
+                if (action >= 21 && action <= 24) {
                     if (loan > 0) {
-                        player.sendSystemMessage(Component.literal("§c[Банк] У вас уже висит ипотека!"));
+                        player.sendSystemMessage(Component.literal("§c[Банк] §fСначала погасите текущую ипотеку!"));
                     } else {
-                        balance.put(player.getUUID(), money + 100000);
-                        debt.put(player.getUUID(), 100000);
+                        int sum = action == 21 ? 40000 : (action == 22 ? 100000 : (action == 23 ? 250000 : 500000));
+                        int pay = action == 21 ? 1500 : (action == 22 ? 3000 : (action == 23 ? 6000 : 10000));
+                        String title = action == 21 ? "Хрущёвка" : (action == 22 ? "Комфорт 2эт" : (action == 23 ? "Особняк" : "Пентхаус"));
+
+                        balance.put(player.getUUID(), money + sum);
+                        debt.put(player.getUUID(), sum);
+                        dailyPayment.put(player.getUUID(), pay);
                         player.getInventory().add(new ItemStack(HOUSE_KEYS));
                         player.getInventory().add(new ItemStack(CONTRACT));
-                        player.sendSystemMessage(Component.literal("§a[Банк] §fИпотека +100 000 ₽ одобрена! Выданы Ключи и Договор. Платеж 2 000 ₽/день."));
+                        player.sendSystemMessage(Component.literal("§a[Банк] §fИпотека «" + title + "» на §e" + sum + " ₽ §fодобрена! Ежедневный платёж: §c" + pay + " ₽/день§f."));
                     }
                 } else if (action == 3) {
                     if (loan <= 0) {
-                        player.sendSystemMessage(Component.literal("§e[Банк] Долгов нет!"));
+                        player.sendSystemMessage(Component.literal("§a[Банк] §fУ вас нет активной ипотеки!"));
                     } else if (money >= 5000) {
                         int pay = Math.min(5000, loan);
                         balance.put(player.getUUID(), money - pay);
                         debt.put(player.getUUID(), loan - pay);
                         overdueDays.put(player.getUUID(), 0);
-                        player.sendSystemMessage(Component.literal("§a[Банк] §fВнесено §e" + pay + " ₽§f. Остаток: §c" + (loan - pay)));
+                        player.sendSystemMessage(Component.literal("§a[Банк] §fВнесено §e" + pay + " ₽§f. Остаток долга: §c" + (loan - pay) + " ₽"));
                     } else {
-                        player.sendSystemMessage(Component.literal("§c[Банк] Нужно минимум 5 000 ₽!"));
+                        player.sendSystemMessage(Component.literal("§c[Банк] §fНа карте нужно минимум 5 000 ₽!"));
                     }
                 } else if (action == 4) {
                     if (money >= 5000) {
@@ -238,15 +262,18 @@ public class CityLive implements ModInitializer {
                         player.getInventory().add(new ItemStack(CASH_5000));
                         player.sendSystemMessage(Component.literal("§a[Банкомат] §fСнято наличными §e5 000 ₽§f!"));
                     } else {
-                        player.sendSystemMessage(Component.literal("§c[Банкомат] Недостаточно средств!"));
+                        player.sendSystemMessage(Component.literal("§c[Банкомат] §fНедостаточно средств на карте!"));
                     }
                 } else if (action == 5 && lastCityOrigin != null) {
                     if (jailTicks.getOrDefault(player.getUUID(), 0) > 0) {
-                        player.sendSystemMessage(Component.literal("§c[Тюрьма] Такси не заезжает в камеру! Досидите срок!"));
+                        player.sendSystemMessage(Component.literal("§c[Тюрьма] §fТакси не заезжает в камеру! Досидите срок!"));
                     } else {
                         player.teleportTo(player.serverLevel(), lastCityOrigin.getX() + 25, lastCityOrigin.getY(), lastCityOrigin.getZ() + 25, 0, 0);
                         player.sendSystemMessage(Component.literal("§e[Яндекс.Такси] §fВы на центральной площади! С вас лайк водителю."));
                     }
+                } else if (action == 6 && lastCityOrigin != null) {
+                    wantedLevel.put(player.getUUID(), 0);
+                    player.sendSystemMessage(Component.literal("§9[Полиция] §fВы чистосердечно сдались полиции. Розыск снят!"));
                 }
             });
         });
@@ -255,9 +282,9 @@ public class CityLive implements ModInitializer {
             int floor = buf.readInt();
             server.execute(() -> {
                 double baseY = (lastCityOrigin != null) ? lastCityOrigin.getY() : player.getY();
-                double targetY = baseY + (floor == 1 ? 0 : (floor == 2 ? 5 : 10));
+                double targetY = baseY + (floor - 1) * 4;
                 player.teleportTo(player.serverLevel(), player.getX(), targetY, player.getZ(), player.getYRot(), player.getXRot());
-                player.sendSystemMessage(Component.literal("§b[Лифт] §fЭтаж: §e" + floor));
+                player.sendSystemMessage(Component.literal("§b[Лифт] §fВы приехали на этаж: §e" + floor));
             });
         });
 
@@ -286,17 +313,18 @@ public class CityLive implements ModInitializer {
                     int loan = debt.getOrDefault(player.getUUID(), 0);
                     if (loan > 0) {
                         int money = balance.getOrDefault(player.getUUID(), 5000);
-                        if (money >= 2000) {
-                            balance.put(player.getUUID(), money - 2000);
-                            debt.put(player.getUUID(), loan - 2000);
+                        int reqPay = Math.min(dailyPayment.getOrDefault(player.getUUID(), 2000), loan);
+                        if (money >= reqPay) {
+                            balance.put(player.getUUID(), money - reqPay);
+                            debt.put(player.getUUID(), loan - reqPay);
                             overdueDays.put(player.getUUID(), 0);
-                            player.sendSystemMessage(Component.literal("§e[Банк] §fАвтоплатёж -2000 ₽. Остаток: §e" + (loan - 2000)));
+                            player.sendSystemMessage(Component.literal("§e[Банк] §fАвтоплатёж по ипотеке -" + reqPay + " ₽. Остаток: §e" + (loan - reqPay) + " ₽"));
                         } else {
                             int days = overdueDays.getOrDefault(player.getUUID(), 0) + 1;
                             overdueDays.put(player.getUUID(), days);
                             debt.put(player.getUUID(), loan + 500);
                             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 1));
-                            player.sendSystemMessage(Component.literal("§4[ПРОСРОЧКА День " + days + "] §cНет денег! Штраф +500 ₽."));
+                            player.sendSystemMessage(Component.literal("§4[ПРОСРОЧКА День " + days + "] §cНет денег на платёж! Штраф +500 ₽."));
 
                             if (days >= 3 && lastCityOrigin != null) {
                                 overdueDays.put(player.getUUID(), 0);
@@ -311,6 +339,14 @@ public class CityLive implements ModInitializer {
         });
     }
 
+    private static void openPhoneFor(ServerPlayer player) {
+        FriendlyByteBuf out = PacketByteBufs.create();
+        out.writeInt(balance.getOrDefault(player.getUUID(), 5000));
+        out.writeInt(debt.getOrDefault(player.getUUID(), 0));
+        out.writeInt(wantedLevel.getOrDefault(player.getUUID(), 0));
+        ServerPlayNetworking.send(player, OPEN_PHONE_PACKET, out);
+    }
+
     private static void giveStarterKit(ServerPlayer player) {
         player.getInventory().add(new ItemStack(SMARTPHONE));
         player.getInventory().add(new ItemStack(BANK_CARD));
@@ -322,7 +358,7 @@ public class CityLive implements ModInitializer {
             for (int z = 0; z < 54; z++) {
                 boolean isVillageZone = (z >= 40);
                 world.setBlockAndUpdate(o.offset(x, -1, z), isVillageZone ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.STONE_BRICKS.defaultBlockState());
-                for (int y = 0; y < 18; y++) world.setBlockAndUpdate(o.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                for (int y = 0; y < 24; y++) world.setBlockAndUpdate(o.offset(x, y, z), Blocks.AIR.defaultBlockState());
 
                 boolean roadX = (z >= 23 && z <= 27) || (z >= 37 && z <= 39);
                 boolean roadZ = (x >= 23 && x <= 27 && z < 40);
@@ -335,21 +371,21 @@ public class CityLive implements ModInitializer {
             }
         }
 
-        // 1. БАНК С ИНТЕРЬЕРОМ (x=2..12, z=2..11)
+        // 1. БАНК + БАНКОМАТЫ (x=2..12, z=2..11)
         buildBox(world, o.offset(2, 0, 2), 10, 7, 9, Blocks.QUARTZ_BLOCK.defaultBlockState(), Blocks.GOLD_BLOCK.defaultBlockState(), Direction.SOUTH);
         for (int x = 4; x <= 9; x++) world.setBlockAndUpdate(o.offset(x, 0, 5), Blocks.DARK_OAK_PLANKS.defaultBlockState());
-        world.setBlockAndUpdate(o.offset(3, 0, 3), Blocks.GOLD_BLOCK.defaultBlockState());
+        world.setBlockAndUpdate(o.offset(3, 0, 11), Blocks.EMERALD_BLOCK.defaultBlockState()); // Банкомат у входа
+        world.setBlockAndUpdate(o.offset(14, 0, 11), Blocks.EMERALD_BLOCK.defaultBlockState()); // Банкомат у Пятёрочки
         spawnNPC(world, o.offset(6, 0, 4), "§eБанкир §7(ПКМ)", VillagerProfession.LIBRARIAN);
 
         // 2. ПЯТЁРОЧКА (x=13..22, z=2..11)
         buildBox(world, o.offset(13, 0, 2), 9, 6, 9, Blocks.ORANGE_TERRACOTTA.defaultBlockState(), Blocks.RED_CONCRETE.defaultBlockState(), Direction.SOUTH);
         for (int x = 15; x <= 19; x++) world.setBlockAndUpdate(o.offset(x, 0, 5), Blocks.OAK_SLAB.defaultBlockState());
         fillChest(world, o.offset(15, 0, 3), new ItemStack(Items.APPLE, 16), new ItemStack(Items.BREAD, 16));
-        spawnNPC(world, o.offset(17, 0, 4), "§aКассир Галя §7(ПКМ - Работа / Shift+ПКМ - Еда)", VillagerProfession.FARMER);
+        spawnNPC(world, o.offset(17, 0, 4), "§aКассир Галя §7(ПКМ - Мини-игра / Shift+ПКМ - Еда)", VillagerProfession.FARMER);
 
         // 3. ПОЛИЦИЯ И ТЮРЬМА С КАМЕРОЙ (x=29..40, z=2..11)
         buildBox(world, o.offset(29, 0, 2), 11, 6, 9, Blocks.BLUE_TERRACOTTA.defaultBlockState(), Blocks.IRON_BLOCK.defaultBlockState(), Direction.SOUTH);
-        // Тюремная камера внутри (x=30..33, z=4..7) с железными решетками
         for (int y = 0; y < 4; y++) {
             for (int x = 30; x <= 33; x++) world.setBlockAndUpdate(o.offset(x, y, 7), Blocks.IRON_BARS.defaultBlockState());
             for (int z = 4; z <= 7; z++) world.setBlockAndUpdate(o.offset(33, y, z), Blocks.IRON_BARS.defaultBlockState());
@@ -370,12 +406,20 @@ public class CityLive implements ModInitializer {
         world.setBlockAndUpdate(o.offset(9, 0, 34), Blocks.FURNACE.defaultBlockState());
         fillChest(world, o.offset(8, 0, 34), new ItemStack(Items.POTATO, 8), new ItemStack(Items.BREAD, 4));
 
-        // 7. ДОМ КОМФОРТ-КЛАССА 2 ЭТАЖА + ЛИФТ (x=14..24, z=29..36)
-        buildBox(world, o.offset(14, 0, 29), 10, 9, 7, Blocks.BRICKS.defaultBlockState(), Blocks.OAK_SLAB.defaultBlockState(), Direction.NORTH);
-        for (int x = 15; x < 23; x++) for (int z = 30; z < 35; z++) world.setBlockAndUpdate(o.offset(x, 4, z), Blocks.OAK_PLANKS.defaultBlockState());
-        placeBed(world, o.offset(20, 5, 33));
-        fillChest(world, o.offset(16, 5, 34), new ItemStack(Items.IRON_INGOT, 12), new ItemStack(Items.IRON_CHESTPLATE, 1));
-        for (int y = 0; y < 9; y++) {
+        // 7. МНОГОЭТАЖКА 5 ЭТАЖЕЙ + ЛИФТ (x=14..24, z=29..36)
+        buildBox(world, o.offset(14, 0, 29), 10, 21, 7, Blocks.BRICKS.defaultBlockState(), Blocks.STONE_BRICK_SLAB.defaultBlockState(), Direction.NORTH);
+        for (int floor = 1; floor <= 4; floor++) {
+            int fy = floor * 4 - 1;
+            for (int x = 15; x < 23; x++) {
+                for (int z = 30; z < 35; z++) {
+                    world.setBlockAndUpdate(o.offset(x, fy, z), Blocks.OAK_PLANKS.defaultBlockState());
+                }
+            }
+            placeBed(world, o.offset(20, fy + 1, 33));
+            fillChest(world, o.offset(16, fy + 1, 34), new ItemStack(Items.IRON_INGOT, 4 * floor), new ItemStack(Items.EMERALD, floor));
+        }
+        // Шахта лифта (ПКМ по железному блоку на любом этаже)
+        for (int y = 0; y < 20; y++) {
             world.setBlockAndUpdate(o.offset(15, y, 30), Blocks.IRON_BLOCK.defaultBlockState());
             world.setBlockAndUpdate(o.offset(15, y, 31), Blocks.AIR.defaultBlockState());
         }
@@ -401,7 +445,7 @@ public class CityLive implements ModInitializer {
                     boolean isWall = (x == 0 || x == w - 1 || z == 0 || z == d - 1);
                     if (y == h - 1) world.setBlockAndUpdate(pos.offset(x, y, z), roof);
                     else if (isWall) {
-                        if ((y == 1 || y == 2 || y == 6) && (x > 1 && x < w - 2 || z > 1 && z < d - 2))
+                        if ((y % 4 == 1 || y % 4 == 2) && (x > 1 && x < w - 2 || z > 1 && z < d - 2))
                             world.setBlockAndUpdate(pos.offset(x, y, z), Blocks.GLASS_PANE.defaultBlockState());
                         else world.setBlockAndUpdate(pos.offset(x, y, z), wall);
                     }
