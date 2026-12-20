@@ -1,3 +1,6 @@
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+
 plugins {
 	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
 	id 'maven-publish'
@@ -7,7 +10,7 @@ repositories {
 	// Add repositories to retrieve artifacts from in here.
 	// You should only use this when depending on other mods because
 	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
-	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
+	// See https://gradle.org
 	// for more information about repositories.
 }
 
@@ -61,7 +64,7 @@ publishing {
 		}
 	}
 
-	// See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
+	// See https://gradle.org for information on how to set up publishing.
 	repositories {
 		// Add repositories to publish to here.
 		// Notice: This block does NOT have the same function as the block in the top level.
@@ -92,14 +95,14 @@ tasks.register('generateAssets') {
         ]
 
         items.each { name, color ->
-            def img = new java.awt.image.BufferedImage(16, 16, java.awt.image.TYPE_INT_ARGB)
+            def img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
             for (int x = 3; x < 13; x++) {
                 for (int y = 2; y < 14; y++) {
                     boolean border = (x == 3 || x == 12 || y == 2 || y == 13)
                     img.setRGB(x, y, border ? 0xFF111111 : (int) color)
                 }
             }
-            javax.imageio.ImageIO.write(img, "png", new File(texDir, "${name}.png"))
+            ImageIO.write(img, "png", new File(texDir, "${name}.png"))
             new File(modDir, "${name}.json").text = '{"parent":"item/generated","textures":{"layer0":"citylive:item/' + name + '"}}'
         }
 
@@ -126,4 +129,3 @@ processResources.dependsOn generateAssets
 tasks.matching { it.name == 'sourcesJar' }.configureEach {
     dependsOn generateAssets
 }
-
