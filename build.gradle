@@ -123,3 +123,7 @@ tasks.register('generateAssets') {
 }
 
 processResources.dependsOn generateAssets
+tasks.matching { it.name == 'sourcesJar' }.configureEach {
+    dependsOn generateAssets
+}
+
