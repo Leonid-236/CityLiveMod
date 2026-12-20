@@ -114,7 +114,6 @@ public class CityLive implements ModInitializer {
                 entries.accept(SIGN_FOOD);
             })
             .build();
-
     private static final Map<UUID, Integer> balance = new HashMap<>();
     private static final Map<UUID, Integer> debt = new HashMap<>();
     private static final Map<UUID, Integer> dailyPayment = new HashMap<>();
@@ -317,7 +316,6 @@ public class CityLive implements ModInitializer {
             }
             return InteractionResult.PASS;
         });
-
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
             if (!world.isClientSide && hand == InteractionHand.MAIN_HAND) {
                 BlockPos pos = hitResult.getBlockPos();
@@ -413,9 +411,9 @@ public class CityLive implements ModInitializer {
                         balance.put(player.getUUID(), money - price);
                         player.getInventory().add(new ItemStack(action == 31 ? CAR_KEY_LADA : CAR_KEY_GELIK));
                         carFuel.put(player.getUUID(), 100.0f);
-                        player.sendSystemMessage(Component.literal("§a[Автосалон] §fПоздравляем! Вы купили §e" + carName + "§f! Нажмите ПКМ с ключами в руке на дороге."));
+                        player.sendSystemMessage(Component.literal("§a[Автосалон] §fВы купили §e" + carName + "§f! Нажмите ПКМ с ключами на дороге."));
                     } else {
-                        player.sendSystemMessage(Component.literal("§c[Автосалон] §fНедостаточно средств! Нужно §e" + price + " ₽§f."));
+                        player.sendSystemMessage(Component.literal("§c[Автосалон] §fНужно §e" + price + " ₽§f."));
                     }
                 } else if (action >= 21 && action <= 24) {
                     if (loan > 0) {
@@ -441,7 +439,7 @@ public class CityLive implements ModInitializer {
                     player.getInventory().add(new ItemStack(CASH_5000));
                     player.sendSystemMessage(Component.literal("§a[Банкомат] §fСнято наличными §e5 000 ₽§f!"));
                 } else if (action == 5 && lastCityOrigin != null) {
-                    player.teleportTo(player.serverLevel(), lastCityOrigin.getX() + 30, lastCityOrigin.getY(), lastCityOrigin.getZ() + 26, 0, 0);
+                    player.teleportTo(player.serverLevel(), lastCityOrigin.getX() + 35, lastCityOrigin.getY(), lastCityOrigin.getZ() + 27, 0, 0);
                     player.sendSystemMessage(Component.literal("§e[Яндекс.Такси] §fВы на главном проспекте!"));
                 } else if (action == 6) {
                     wantedLevel.put(player.getUUID(), 0);
@@ -456,7 +454,7 @@ public class CityLive implements ModInitializer {
                 int baseY = (lastCityOrigin != null) ? lastCityOrigin.getY() : player.getBlockY();
                 int targetY = baseY + (floor - 1) * 4;
                 elevatorTargetY.put(player.getUUID(), targetY);
-                player.sendSystemMessage(Component.literal("§b[Лифт] §fДвери закрываются... Едем на §e" + floor + " этаж§f!"));
+                player.sendSystemMessage(Component.literal("§b[Лифт] §fЕдем на §e" + floor + " этаж§f!"));
             });
         });
 
@@ -470,7 +468,6 @@ public class CityLive implements ModInitializer {
 
         ServerTickEvents.END_WORLD_TICK.register(world -> {
             for (ServerPlayer player : world.players()) {
-                // Плавная анимация движения лифта
                 if (elevatorTargetY.containsKey(player.getUUID())) {
                     int targetY = elevatorTargetY.get(player.getUUID());
                     double curY = player.getY();
@@ -478,23 +475,17 @@ public class CityLive implements ModInitializer {
                     if (Math.abs(diff) <= 0.35) {
                         player.teleportTo(world, player.getX(), targetY, player.getZ(), player.getYRot(), player.getXRot());
                         world.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 1.0f, 1.2f);
-                        player.displayClientMessage(Component.literal("§a[Лифт] §fПрибытие на этаж!"), true);
+                        player.displayClientMessage(Component.literal("§a[Лифт] §fПрибытие!"), true);
                         elevatorTargetY.remove(player.getUUID());
                     } else {
                         double step = Math.signum(diff) * 0.25;
                         BlockPos oldFloor = BlockPos.containing(player.getX(), curY - 1, player.getZ());
-                        if (world.getBlockState(oldFloor).is(Blocks.QUARTZ_BLOCK)) {
-                            world.setBlockAndUpdate(oldFloor, Blocks.AIR.defaultBlockState());
-                        }
+                        if (world.getBlockState(oldFloor).is(Blocks.QUARTZ_BLOCK)) world.setBlockAndUpdate(oldFloor, Blocks.AIR.defaultBlockState());
                         double nextY = curY + step;
                         BlockPos newFloor = BlockPos.containing(player.getX(), nextY - 1, player.getZ());
-                        if (world.getBlockState(newFloor).isAir()) {
-                            world.setBlockAndUpdate(newFloor, Blocks.QUARTZ_BLOCK.defaultBlockState());
-                        }
+                        if (world.getBlockState(newFloor).isAir()) world.setBlockAndUpdate(newFloor, Blocks.QUARTZ_BLOCK.defaultBlockState());
                         player.teleportTo(world, player.getX(), nextY, player.getZ(), player.getYRot(), player.getXRot());
-                        if (world.getGameTime() % 5 == 0) {
-                            world.playSound(null, player.blockPosition(), SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.4f, 1.5f);
-                        }
+                        if (world.getGameTime() % 5 == 0) world.playSound(null, player.blockPosition(), SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.4f, 1.5f);
                     }
                 }
 
@@ -502,8 +493,8 @@ public class CityLive implements ModInitializer {
                 if (jt > 0) {
                     jailTicks.put(player.getUUID(), jt - 1);
                     if (jt == 1 && lastCityOrigin != null) {
-                        player.teleportTo(world, lastCityOrigin.getX() + 30, lastCityOrigin.getY(), lastCityOrigin.getZ() + 26, 0, 0);
-                        player.sendSystemMessage(Component.literal("§a[Полиция] §fСрок окончен! Вы на свободе."));
+                        player.teleportTo(world, lastCityOrigin.getX() + 35, lastCityOrigin.getY(), lastCityOrigin.getZ() + 27, 0, 0);
+                        player.sendSystemMessage(Component.literal("§a[Полиция] §fСрок окончен!"));
                     }
                 }
             }
@@ -528,8 +519,8 @@ public class CityLive implements ModInitializer {
                             if (days >= 3 && lastCityOrigin != null) {
                                 overdueDays.put(player.getUUID(), 0);
                                 jailTicks.put(player.getUUID(), 600);
-                                player.teleportTo(world, lastCityOrigin.getX() + 36, lastCityOrigin.getY(), lastCityOrigin.getZ() + 5, 0, 0);
-                                player.sendSystemMessage(Component.literal("§4[ПОЛИЦИЯ] §cАрест на 30 секунд за неуплату ипотеки!"));
+                                player.teleportTo(world, lastCityOrigin.getX() + 45, lastCityOrigin.getY(), lastCityOrigin.getZ() + 8, 0, 0);
+                                player.sendSystemMessage(Component.literal("§4[ПОЛИЦИЯ] §cАрест на 30 секунд!"));
                             }
                         }
                     }
@@ -537,7 +528,6 @@ public class CityLive implements ModInitializer {
             }
         });
     }
-
     private static void spawnPoliceChase(ServerLevel world, ServerPlayer player, int stars) {
         for (int i = 0; i < stars; i++) {
             Vindicator cop = EntityType.VINDICATOR.create(world);
@@ -575,7 +565,6 @@ public class CityLive implements ModInitializer {
     }
 
     private static void buildMegapolisAndVillage(ServerLevel world, BlockPos o) {
-        // ОГРОМНЫЙ МЕГАПОЛИС 140x140 (в 4 раза больше прежнего!)
         for (int x = 0; x < 140; x++) {
             for (int z = 0; z < 140; z++) {
                 boolean isVillageZone = (z >= 105);
@@ -593,21 +582,21 @@ public class CityLive implements ModInitializer {
             }
         }
 
-        // 1. ЦЕНТРАЛЬНЫЙ БАНК + ВЫВЕСКА + БАНКОМАТЫ (x=4..16, z=6..18)
+        // 1. БАНК + ВЫВЕСКА + БАНКОМАТЫ
         buildBox(world, o.offset(4, 0, 6), 12, 8, 12, Blocks.QUARTZ_BLOCK.defaultBlockState(), Blocks.GOLD_BLOCK.defaultBlockState(), Direction.SOUTH, false);
         for (int x = 7; x <= 12; x++) world.setBlockAndUpdate(o.offset(x, 6, 18), SIGN_BANK.defaultBlockState());
         world.setBlockAndUpdate(o.offset(5, 0, 18), ATM_BLOCK.defaultBlockState());
         world.setBlockAndUpdate(o.offset(6, 0, 18), ATM_BLOCK.defaultBlockState());
         spawnNPC(world, o.offset(10, 0, 10), "§eБанкир §7(ПКМ)", VillagerProfession.LIBRARIAN, true);
 
-        // 2. БОЛЬШАЯ ПЯТЁРОЧКА + ВЫВЕСКА + БАНКОМАТ (x=18..30, z=6..18)
+        // 2. ПЯТЁРОЧКА + ВЫВЕСКА + БАНКОМАТ
         buildBox(world, o.offset(18, 0, 6), 12, 7, 12, Blocks.WHITE_CONCRETE.defaultBlockState(), Blocks.RED_CONCRETE.defaultBlockState(), Direction.SOUTH, false);
         for (int x = 20; x <= 27; x++) world.setBlockAndUpdate(o.offset(x, 5, 18), SIGN_PYATEROCHKA.defaultBlockState());
         world.setBlockAndUpdate(o.offset(19, 0, 18), ATM_BLOCK.defaultBlockState());
         fillChest(world, o.offset(20, 0, 8), new ItemStack(Items.APPLE, 16), new ItemStack(Items.BREAD, 16), new ItemStack(Items.COOKED_BEEF, 8));
         spawnNPC(world, o.offset(24, 0, 10), "§aКассир Галя §7(ПКМ - Мини-игра / Shift+ПКМ - Еда)", VillagerProfession.FARMER, true);
 
-        // 3. ПОЛИЦИЯ + ВЫВЕСКА + ТЮРЬМА (x=42..56, z=6..18)
+        // 3. ПОЛИЦИЯ + ВЫВЕСКА + ТЮРЬМА
         buildBox(world, o.offset(42, 0, 6), 14, 7, 12, Blocks.BLUE_TERRACOTTA.defaultBlockState(), Blocks.IRON_BLOCK.defaultBlockState(), Direction.SOUTH, false);
         for (int x = 46; x <= 51; x++) world.setBlockAndUpdate(o.offset(x, 5, 18), SIGN_POLICE.defaultBlockState());
         for (int y = 0; y < 4; y++) {
@@ -616,12 +605,12 @@ public class CityLive implements ModInitializer {
         }
         spawnNPC(world, o.offset(50, 0, 10), "§9Участковый §7(ПКМ)", VillagerProfession.ARMORER, true);
 
-        // 4. АВТОСАЛОН LADA & LUX + ВЫВЕСКА (x=59..74, z=6..18)
+        // 4. АВТОСАЛОН LADA & LUX + ВЫВЕСКА
         buildBox(world, o.offset(59, 0, 6), 15, 7, 12, Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState(), Blocks.BLACK_CONCRETE.defaultBlockState(), Direction.SOUTH, false);
         for (int x = 63; x <= 69; x++) world.setBlockAndUpdate(o.offset(x, 5, 18), SIGN_AUTO.defaultBlockState());
         spawnNPC(world, o.offset(66, 0, 11), "§eАвтодилер §7(ПКМ - Купить авто)", VillagerProfession.WEAPONSMITH, true);
 
-        // 5. АЗС ЗАПРАВКА НА ПРОСПЕКТЕ (x=85..98, z=10..21)
+        // 5. АЗС ЗАПРАВКА
         for (int x = 85; x <= 98; x++) for (int z = 10; z <= 21; z++) world.setBlockAndUpdate(o.offset(x, 5, z), Blocks.RED_CONCRETE.defaultBlockState());
         for (int y = 0; y < 5; y++) {
             world.setBlockAndUpdate(o.offset(86, y, 11), Blocks.IRON_BLOCK.defaultBlockState());
@@ -630,7 +619,7 @@ public class CityLive implements ModInitializer {
         world.setBlockAndUpdate(o.offset(89, 0, 15), GAS_PUMP.defaultBlockState());
         world.setBlockAndUpdate(o.offset(94, 0, 15), GAS_PUMP.defaultBlockState());
         spawnNPC(world, o.offset(91, 0, 13), "§aЗаправщик АЗС §7(ПКМ - Полный бак 500₽)", VillagerProfession.TOOLSMITH, true);
-        // 6. ШАУРМИЧНАЯ 24/7 + ПОЧТА РОССИИ + 1xБЛОК (Второй квартал z=34..56)
+        // 6. ШАУРМИЧНАЯ 24/7 + ПОЧТА РОССИИ + 1xБЛОК
         buildBox(world, o.offset(4, 0, 34), 11, 6, 10, Blocks.ORANGE_CONCRETE.defaultBlockState(), Blocks.YELLOW_CONCRETE.defaultBlockState(), Direction.NORTH, false);
         for (int x = 7; x <= 11; x++) world.setBlockAndUpdate(o.offset(x, 4, 33), SIGN_FOOD.defaultBlockState());
         spawnNPC(world, o.offset(9, 0, 38), "§6Шаурмист §7(ПКМ - Купить шаурму 250₽)", VillagerProfession.BUTCHER, true);
@@ -642,18 +631,18 @@ public class CityLive implements ModInitializer {
         buildBox(world, o.offset(42, 0, 34), 12, 6, 10, Blocks.GREEN_CONCRETE.defaultBlockState(), Blocks.LIME_CONCRETE.defaultBlockState(), Direction.NORTH, false);
         spawnNPC(world, o.offset(48, 0, 38), "§aБукмекер 1xБлок §7(ПКМ - Ставка 2000₽)", VillagerProfession.CARTOGRAPHER, true);
 
-        // 7. ЖИЛОЙ РАЙОН: 2 ХРУЩЁВКИ + 2 ВОСЬМИЭТАЖКИ С АНИМИРОВАННЫМИ ЛИФТАМИ (z=72..92)
+        // 7. ЖИЛОЙ РАЙОН: 2 ХРУЩЁВКИ + 2 ВОСЬМИЭТАЖКИ С АНИМИРОВАННЫМИ ЛИФТАМИ
         buildApartmentBlock(world, o.offset(4, 0, 72), 12, 2, Blocks.COBBLESTONE.defaultBlockState(), false);
         buildApartmentBlock(world, o.offset(18, 0, 72), 12, 2, Blocks.COBBLESTONE.defaultBlockState(), false);
         buildApartmentBlock(world, o.offset(42, 0, 72), 13, 8, Blocks.BRICKS.defaultBlockState(), true);
         buildApartmentBlock(world, o.offset(58, 0, 72), 13, 8, Blocks.WHITE_CONCRETE.defaultBlockState(), true);
 
-        // 8. ЭЛИТНЫЙ ОСОБНЯК (x=86..104, z=72..86)
+        // 8. ЭЛИТНЫЙ ОСОБНЯК
         buildBox(world, o.offset(86, 0, 72), 18, 8, 14, Blocks.QUARTZ_BRICKS.defaultBlockState(), Blocks.DIAMOND_BLOCK.defaultBlockState(), Direction.NORTH, true);
         placeBed(world, o.offset(99, 0, 81));
         fillChest(world, o.offset(90, 0, 82), new ItemStack(Items.DIAMOND, 16), new ItemStack(CASH_5000, 5));
 
-        // 9. БОЛЬШАЯ ДЕРЕВНЯ ЗА ГОРОДОМ (z=108..130)
+        // 9. БОЛЬШАЯ ДЕРЕВНЯ ЗА ГОРОДОМ
         buildBox(world, o.offset(15, 0, 108), 11, 6, 10, Blocks.OAK_PLANKS.defaultBlockState(), Blocks.OAK_STAIRS.defaultBlockState(), Direction.NORTH, true);
         placeBed(world, o.offset(18, 0, 114));
         fillChest(world, o.offset(22, 0, 115), new ItemStack(Items.WHEAT, 32), new ItemStack(Items.EMERALD, 8));
@@ -713,7 +702,7 @@ public class CityLive implements ModInitializer {
 
     private static void placeBed(ServerLevel world, BlockPos footPos) {
         world.setBlockAndUpdate(footPos, Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.SOUTH).setValue(BedBlock.PART, BedPart.FOOT));
-        world.setBlockAndUpdate(footPos.south(), Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.SOUTH).setValue(BedPart.HEAD));
+        world.setBlockAndUpdate(footPos.south(), Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.SOUTH).setValue(BedBlock.PART, BedPart.HEAD));
     }
 
     private static void fillChest(ServerLevel world, BlockPos pos, ItemStack... items) {
