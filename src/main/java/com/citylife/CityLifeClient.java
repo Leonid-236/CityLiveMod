@@ -35,8 +35,8 @@ public class CityLifeClient implements ClientModInitializer {
             addBtn(cx - 70, cy - 65, 140, 20, "Баланс и долг", 1);
             addBtn(cx - 70, cy - 40, 140, 20, "Взять ипотеку", 2);
             addBtn(cx - 70, cy - 15, 140, 20, "Внести 5 000 ₽", 3);
-            addBtn(cx - 70, cy + 10, 140, 20, "Работа (+1500 ₽)", 4);
-            addBtn(cx - 70, cy + 35, 140, 20, "Такси в город", 5);
+            addBtn(cx - 70, cy + 10, 140, 20, "Снять 5 000 ₽", 4);
+            addBtn(cx - 70, cy + 35, 140, 20, "Яндекс.Такси", 5);
         }
 
         private void addBtn(int x, int y, int w, int h, String label, int actionId) {
@@ -55,7 +55,7 @@ public class CityLifeClient implements ClientModInitializer {
             int cy = this.height / 2;
             graphics.fill(cx - 82, cy - 92, cx + 82, cy + 72, 0xFF1E1E24);
             graphics.fill(cx - 78, cy - 88, cx + 78, cy + 68, 0xFF2B2D42);
-            graphics.drawCenteredString(this.font, "§bCityOS 1.0", cx, cy - 80, 0xFFFFFF);
+            graphics.drawCenteredString(this.font, "§bCityOS 3.0", cx, cy - 80, 0xFFFFFF);
             super.render(graphics, mouseX, mouseY, delta);
         }
     }
@@ -71,7 +71,7 @@ public class CityLifeClient implements ClientModInitializer {
             int cy = this.height / 2;
 
             addFloorBtn(cx - 50, cy + 15, "1 Этаж (Холл)", 1);
-            addFloorBtn(cx - 50, cy - 10, "2 Этаж (Квартиры)", 2);
+            addFloorBtn(cx - 50, cy - 10, "2 Этаж (Квартира)", 2);
             addFloorBtn(cx - 50, cy - 35, "3 Этаж (Крыша)", 3);
         }
 
