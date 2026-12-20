@@ -69,3 +69,6 @@ publishing {
 		// retrieving dependencies.
 	}
 }
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 17
+}
