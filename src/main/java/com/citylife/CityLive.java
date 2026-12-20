@@ -711,7 +711,7 @@ public class CityLive implements ModInitializer {
         world.setBlockAndUpdate(o.offset(90, 0, 40), Blocks.OAK_FENCE.defaultBlockState());
         world.setBlockAndUpdate(o.offset(90, 1, 40), Blocks.OAK_FENCE.defaultBlockState());
         world.setBlockAndUpdate(o.offset(91, 1, 40), Blocks.RED_WOOL.defaultBlockState());
-        world.setBlockAndUpdate(o.offset(92, 0, 40), Blocks.RED_STAIRS.defaultBlockState());
+        world.setBlockAndUpdate(o.offset(92, 0, 40), Blocks.ACACIA_STAIRS.defaultBlockState());
         spawnHumanNPC(world, o.offset(92, 0, 43), "§bВовочка §7(ПКМ)", 0x38BDF8, true, false);
         spawnHumanNPC(world, o.offset(94, 0, 42), "§dМашенька §7(ПКМ)", 0xF472B6, true, false);
 
@@ -746,8 +746,8 @@ public class CityLive implements ModInitializer {
             }
             world.setBlockAndUpdate(pos.offset(w - 3, fy, 2), Blocks.BOOKSHELF.defaultBlockState());
             world.setBlockAndUpdate(pos.offset(w - 3, fy + 1, 2), Blocks.BOOKSHELF.defaultBlockState());
-            world.setBlockAndUpdate(pos.offset(w - 5, fy, 4), Blocks.RED_STAIRS.defaultBlockState());
-            world.setBlockAndUpdate(pos.offset(w - 6, fy, 4), Blocks.RED_STAIRS.defaultBlockState());
+            world.setBlockAndUpdate(pos.offset(w - 5, fy, 4), Blocks.ACACIA_STAIRS.defaultBlockState());
+            world.setBlockAndUpdate(pos.offset(w - 6, fy, 4), Blocks.ACACIA_STAIRS.defaultBlockState());
             world.setBlockAndUpdate(pos.offset(w - 5, fy, 6), Blocks.OAK_FENCE.defaultBlockState());
             world.setBlockAndUpdate(pos.offset(w - 5, fy + 1, 6), Blocks.OAK_PRESSURE_PLATE.defaultBlockState());
             world.setBlockAndUpdate(pos.offset(w / 2, fy + 2, 6), Blocks.LANTERN.defaultBlockState());
