@@ -10,7 +10,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.Boat;
 
 import java.util.Random;
 
@@ -59,7 +59,7 @@ public class CityLifeClient implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.player != null && client.player.getVehicle() instanceof AbstractMinecart) {
+            if (client.player != null && client.player.getVehicle() instanceof Boat) {
                 float fwd = client.player.input.forwardImpulse;
                 float strafe = client.player.input.leftImpulse;
                 boolean honk = client.player.input.jumping;
@@ -73,9 +73,10 @@ public class CityLifeClient implements ClientModInitializer {
             }
         });
     }
+
     public static class CasinoScreen extends Screen {
         private final Random rng = new Random();
-        private String statusText = "§fВыберите сундук с джекпотом (Ставка: §e2 000 ₽§f)";
+        private String statusText = "§fВыберите сейф с джекпотом (Ставка: §e2 000 ₽§f)";
 
         protected CasinoScreen() {
             super(Component.literal("Казино 1xБлок"));
@@ -200,7 +201,6 @@ public class CityLifeClient implements ClientModInitializer {
             super.render(graphics, mouseX, mouseY, delta);
         }
     }
-
     public static class PhoneScreen extends Screen {
         protected PhoneScreen() {
             super(Component.literal("Смартфон"));
@@ -243,7 +243,7 @@ public class CityLifeClient implements ClientModInitializer {
             int cy = this.height / 2;
             graphics.fill(cx - 94, cy - 105, cx + 94, cy + 106, 0xFF14141A);
             graphics.fill(cx - 90, cy - 101, cx + 90, cy + 102, 0xFF1E293B);
-            graphics.drawCenteredString(this.font, "§bCityOS 7.0 (NFC)", cx, cy - 94, 0xFFFFFF);
+            graphics.drawCenteredString(this.font, "§bCityOS 8.0 (NFC)", cx, cy - 94, 0xFFFFFF);
             graphics.drawCenteredString(this.font, "§aБаланс: §f" + clientBalance + " ₽", cx, cy - 80, 0xFFFFFF);
             graphics.drawCenteredString(this.font, "§cДолг: §f" + clientDebt + " ₽", cx, cy - 68, 0xFFFFFF);
             String stars = clientWanted > 0 ? "§e" + "★".repeat(Math.min(5, clientWanted)) : "§7Нет";
