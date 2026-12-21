@@ -603,6 +603,9 @@ public class CityLive implements ModInitializer {
                 body.moveTo(cx, cy, cz, player.getYRot(), 0);
                 body.setBlockState(isGelik ? Blocks.BLACK_CONCRETE.defaultBlockState() : Blocks.WHITE_CONCRETE.defaultBlockState());
                 body.setTransformation(new Transformation(new Vector3f(-0.75f, 0.1f, -1.2f), null, new Vector3f(1.5f, 0.6f, 2.4f), null));
+                                boolean roadX = (z >= 24 && z <= 30) || (z >= 62 && z <= 68) || (z >= 96 && z <= 101);
+                boolean roadZ = ((x >= 32 && x <= 38) || (x >= 76 && x <= 82)) && z < 102;
+
                 world.addFreshEntity(body);
                 body.startRiding(car, true);
             }
@@ -696,7 +699,8 @@ public class CityLive implements ModInitializer {
             for (int z = 0; z < 140; z++) {
                 boolean isVillageZone = (z >= 105);
                 world.setBlockAndUpdate(o.offset(x, -1, z), isVillageZone ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.SMOOTH_STONE.defaultBlockState());
-                for (int y = 0; y < 38; y++) world.setBlockAndUpdate(o.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                      world.setBlockAndUpdate(o.offset(97, 0, 40), Blocks.LADDER.defaultBlockState());
+        world.setBlockAndUpdate(o.offset(97, 1, 40), Blocks.LADDER.defaultBlockState());
 
                        world.setBlockAndUpdate(o.offset(97, 0, 40), Blocks.LADDER.defaultBlockState());
                       world.setBlockAndUpdate(o.offset(97, 1, 40), Blocks.LADDER.defaultBlockState());
