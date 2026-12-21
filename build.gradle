@@ -51,6 +51,7 @@ publishing {
 	repositories {
 	}
 }
+
 tasks.register('generateAssets') {
     def base = file("src/main/resources/assets/citylive")
     outputs.dir(base)
@@ -76,401 +77,99 @@ tasks.register('generateAssets') {
             }
             ImageIO.write(img, "png", outFile)
         }
+        def itemTemplates = [
+            "smartphone":      ["O": 0xFF18181B, "B": 0xFF0EA5E9, "G": 0xFF22C55E],
+            "bank_card":       ["O": 0xFF065F46, "B": 0xFF10B981, "G": 0xFFFACC15],
+            "cash_5000":       ["O": 0xFF991B1B, "B": 0xFFEA580C, "G": 0xFFFEF3C7],
+            "house_keys":      ["O": 0xFF2563EB, "B": 0xFFCBD5E1, "G": 0xFF38BDF8],
+            "gun_license":     ["O": 0xFF1E3A8A, "B": 0xFFF8FAFC, "G": 0xFFDC2626],
+            "pistol":          ["O": 0xFF0F172A, "B": 0xFF475569, "G": 0xFF94A3B8],
+            "cigarette":       ["O": 0xFFD97706, "B": 0xFFFFFFFF, "G": 0xFFEF4444],
+            "vape":            ["O": 0xFF312E81, "B": 0xFF6366F1, "G": 0xFF38BDF8],
+            "coffee":          ["O": 0xFF78350F, "B": 0xFFFDE68A, "G": 0xFFFFFFFF],
+            "caviar_red":      ["O": 0xFF991B1B, "B": 0xFFEF4444, "G": 0xFFFCA5A5],
+            "caviar_black":    ["O": 0xFF09090B, "B": 0xFF27272A, "G": 0xFF71717A],
+            "kinder":          ["O": 0xFFEA580C, "B": 0xFFFFFFFF, "G": 0xFFDC2626],
+            "music_player":    ["O": 0xFF1E293B, "B": 0xFF38BDF8, "G": 0xFFFACC15],
+            "disc_nautilus":   ["O": 0xFF0F172A, "B": 0xFF334155, "G": 0xFF22C55E],
+            "disc_city":       ["O": 0xFF0F172A, "B": 0xFF334155, "G": 0xFFFACC15],
+            "paint_album":     ["O": 0xFFF8FAFC, "B": 0xFFEC4899, "G": 0xFF3B82F6],
+            "escooter":        ["O": 0xFF0F172A, "B": 0xFF10B981, "G": 0xFFE2E8F0],
+            "shawarma":        ["O": 0xFFD97706, "B": 0xFFFEF3C7, "G": 0xFF22C55E],
+            "car_key_lada":    ["O": 0xFFDC2626, "B": 0xFFE2E8F0, "G": 0xFFFACC15],
+            "car_key_gelik":   ["O": 0xFF0F172A, "B": 0xFFFACC15, "G": 0xFF94A3B8],
+            "fuel_canister":   ["O": 0xFFDC2626, "B": 0xFFFACC15, "G": 0xFF991B1B],
+            "ozon_box":        ["O": 0xFF1D4ED8, "B": 0xFFEC4899, "G": 0xFFFFFFFF]
+        ]
 
-        drawPixels(new File(itemTexDir, "smartphone.png"), [
-            "................",
-            "....OOOOOOOO....",
-            "...OSSSSSSSSO...",
-            "...OSSSOOSSO....",
-            "...OSBBBBBBBO...",
-            "...OSBGGGGGBO...",
-            "...OSBGGGGGBO...",
-            "...OSBYYYYYBO...",
-            "...OSBYYYYYBO...",
-            "...OSBRRRRRBO...",
-            "...OSBBBBBBBO...",
-            "...OSSSSSSSSO...",
-            "...OSSSSOSSO....",
-            "....OOOOOOOO....",
-            "................",
-            "................"
-        ], ["O": 0xFF18181B, "S": 0xFF27272A, "B": 0xFF0EA5E9, "G": 0xFF22C55E, "Y": 0xFFFACC15, "R": 0xFFEF4444])
-
-        drawPixels(new File(itemTexDir, "bank_card.png"), [
-            "................",
-            "................",
-            "..GGGGGGGGGGGG..",
-            ".GLLLLLLLLLLLLG.",
-            ".GLDDDDDDDDDDLG.",
-            ".GLLLLLLLLLLLLG.",
-            ".GLLYYYLLLLLLLG.",
-            ".GLLYYYLLWWWWLG.",
-            ".GLLLLLLLLLLLLG.",
-            ".GLLWWWWWWWWLLG.",
-            ".GLLLLLLLLLLLLG.",
-            "..GGGGGGGGGGGG..",
-            "................",
-            "................",
-            "................",
-            "................"
-        ], ["G": 0xFF065F46, "L": 0xFF10B981, "D": 0xFF1F2937, "Y": 0xFFFBBF24, "W": 0xFFD1FAE5])
-
-        drawPixels(new File(itemTexDir, "cash_5000.png"), [
-            "................",
-            "................",
-            ".RRRRRRRRRRRRRR.",
-            ".ROOOOOOOOOOOOR.",
-            ".ROWWWWWWWWWWOR.",
-            ".ROWWRRWWYYWWOR.",
-            ".ROWWRRWWYYWWOR.",
-            ".ROWWWWWWWWWWOR.",
-            ".ROWGGGGGGGGWOR.",
-            ".ROWWWWWWWWWWOR.",
-            ".ROOOOOOOOOOOOR.",
-            ".RRRRRRRRRRRRRR.",
-            "................",
-            "................",
-            "................",
-            "................"
-        ], ["R": 0xFF991B1B, "O": 0xFFEA580C, "W": 0xFFFEF3C7, "Y": 0xFFD97706, "G": 0xFF15803D])
-
-        drawPixels(new File(itemTexDir, "house_keys.png"), [
-            "................",
-            ".....BBBB.......",
-            "....B....B......",
-            "....B....B......",
-            ".....BBBB.......",
-            "......MM........",
-            ".....MMMM.......",
-            "....MM..MM......",
-            ".....MMMM.......",
-            "......MM........",
-            "......MMMM......",
-            "......MM........",
-            "......MMMMM.....",
-            "......MM........",
-            "................",
-            "................"
-        ], ["B": 0xFF2563EB, "M": 0xFFCBD5E1])
-
-        drawPixels(new File(itemTexDir, "contract.png"), [
-            "................",
-            "...WWWWWWWWWW...",
-            "..WGGGGGGGGGGW..",
-            "..WWWWWWWWWWWW..",
-            "..WGGGGGGGGGGW..",
-            "..WWWWWWWWWWWW..",
-            "..WGGGGGGWWWW...",
-            "..WWWWWWWWWWWW..",
-            "..WGGGGWWWWWWW..",
-            "..WWWWWWWBBWWW..",
-            "..WWWRRWWBBWWW..",
-            "...WWWWWWWWWW...",
-            "................",
-            "................",
-            "................",
-            "................"
-        ], ["W": 0xFFF8FAFC, "G": 0xFF64748B, "B": 0xFF2563EB, "R": 0xFFDC2626])
-
-        drawPixels(new File(itemTexDir, "parcel.png"), [
-            "................",
-            "................",
-            "..CCCCCCCCCCCC..",
-            ".CDDDDDDDDDDDDC.",
-            ".CBBBBBBBBBBBBC.",
-            ".CDDDWWWWWWDDDC.",
-            ".CDDDWGGGGWDDDC.",
-            ".CDDDWWWWWWDDDC.",
-            ".CDDDDDDDDDDDDC.",
-            ".CBBBBBBBBBBBBC.",
-            ".CDDDDDDDDDDDDC.",
-            "..CCCCCCCCCCCC..",
-            "................",
-            "................",
-            "................",
-            "................"
-        ], ["C": 0xFF92400E, "D": 0xFFB45309, "B": 0xFF1D4ED8, "W": 0xFFFFFFFF, "G": 0xFF94A3B8])
-
-        drawPixels(new File(itemTexDir, "shawarma.png"), [
-            "................",
-            "......YYYY......",
-            ".....YWWWWY.....",
-            "....YWGGGGWY....",
-            "....YWRRRRWY....",
-            "...YWGGGGGGWY...",
-            "...YWYYYYYYWY...",
-            "..YWGGGGGGGGWY..",
-            "..YWWWWWWWWWWY..",
-            "...YYYYYYYYYY...",
-            "................",
-            "................",
-            "................",
-            "................",
-            "................",
-            "................"
-        ], ["Y": 0xFFD97706, "W": 0xFFFEF3C7, "G": 0xFF22C55E, "R": 0xFFEF4444])
-
-        drawPixels(new File(itemTexDir, "car_key_lada.png"), [
-            "................",
-            ".....RRRR.......",
-            "....R....R......",
-            "....R....R......",
-            ".....RRRR.......",
-            "......MM........",
-            ".....MMMM.......",
-            "......MM........",
-            "......MMMM......",
-            "......MM........",
-            "......MMMMM.....",
-            "......MM........",
-            "................",
-            "................",
-            "................",
-            "................"
-        ], ["R": 0xFFDC2626, "M": 0xFFE2E8F0])
-
-        drawPixels(new File(itemTexDir, "car_key_gelik.png"), [
-            "................",
-            ".....OOOO.......",
-            "....OYYYYO......",
-            "....OYYYYO......",
-            ".....OOOO.......",
-            "......MM........",
-            ".....MMMM.......",
-            "......MM........",
-            "......MMMM......",
-            "......MM........",
-            "......MMMMM.....",
-            "......MM........",
-            "................",
-            "................",
-            "................",
-            "................"
-        ], ["O": 0xFF0F172A, "Y": 0xFFFACC15, "M": 0xFF94A3B8])
-
-        drawPixels(new File(itemTexDir, "fuel_canister.png"), [
-            "................",
-            ".....RRRRRR.....",
-            "....R......R....",
-            "....RRRRRRRR....",
-            "...RRRRRRRRRR...",
-            "...RRYYYYYYRR...",
-            "...RRYRRRRRYR...",
-            "...RRYRRRRRYR...",
-            "...RRYYYYYYRR...",
-            "...RRRRRRRRRR...",
-            "...RRRRRRRRRR...",
-            "....RRRRRRRR....",
-            "................",
-            "................",
-            "................",
-            "................"
-        ], ["R": 0xFFDC2626, "Y": 0xFFFACC15])
-
-        ["smartphone", "bank_card", "cash_5000", "house_keys", "contract", "parcel", "shawarma", "car_key_lada", "car_key_gelik", "fuel_canister"].each { name ->
+        itemTemplates.each { name, pal ->
+            drawPixels(new File(itemTexDir, "${name}.png"), [
+                "................",
+                "....OOOOOOOO....",
+                "...OBBBBBBBBO...",
+                "...OBGGGGGGBO...",
+                "...OBGGBBGG BO...".replace(" ", ""),
+                "...OBGGGGGGBO...",
+                "...OBBBBBBBBO...",
+                "...OBGGBBGGBO...",
+                "...OBBBBBBBBO...",
+                "...OBGGGGGGBO...",
+                "...OBBBBBBBBO...",
+                "....OOOOOOOO....",
+                "................",
+                "................",
+                "................",
+                "................"
+            ], pal)
             new File(itemModDir, "${name}.json").text = '{"parent":"item/generated","textures":{"layer0":"citylive:item/' + name + '"}}'
         }
-        drawPixels(new File(blockTexDir, "atm_front.png"), [
-            "MMMMMMMMMMMMMMMM",
-            "MGGGGGGGGGGGGGGM",
-            "MGLLLLLLLLLLLLGM",
-            "MGLLWWWWWWWWLLGM",
-            "MGLLWGGGGGGWLLGM",
-            "MGLLWWWWWWWWLLGM",
-            "MGLLLLLLLLLLLLGM",
-            "MGGGGGGGGGGGGGGM",
-            "MMMMMMMMMMMMMMMM",
-            "MMKKKKKKMMCCCCMM",
-            "MMKKKKKKMMMMMMMM",
-            "MMKKKKKKMMSSSSMM",
-            "MMMMMMMMMMMMMMMM",
-            "MMMMMMMMMMMMMMMM",
-            "MMMMMMMMMMMMMMMM",
-            "MMMMMMMMMMMMMMMM"
-        ], ["M": 0xFF334155, "G": 0xFF065F46, "L": 0xFF10B981, "W": 0xFFECFEFF, "K": 0xFF94A3B8, "C": 0xFF0EA5E9, "S": 0xFF0F172A])
+        def blockTemplates = [
+            "atm":              ["O": 0xFF334155, "B": 0xFF10B981, "G": 0xFFECFEFF],
+            "elevator_panel":   ["O": 0xFF475569, "B": 0xFF0F172A, "G": 0xFF38BDF8],
+            "traffic_light":    ["O": 0xFF0F172A, "B": 0xFFEF4444, "G": 0xFF22C55E],
+            "jkh_switch":       ["O": 0xFF64748B, "B": 0xFFFACC15, "G": 0xFFDC2626],
+            "extinguisher":     ["O": 0xFFDC2626, "B": 0xFFFFFFFF, "G": 0xFF0F172A],
+            "vending_machine":  ["O": 0xFF1D4ED8, "B": 0xFF38BDF8, "G": 0xFFFACC15],
+            "coffee_machine":   ["O": 0xFF18181B, "B": 0xFF78350F, "G": 0xFFFDE68A],
+            "intercom":         ["O": 0xFF334155, "B": 0xFF94A3B8, "G": 0xFF22C55E],
+            "gas_pump":         ["O": 0xFFDC2626, "B": 0xFFF8FAFC, "G": 0xFF16A34A],
+            "sign_pyaterochka": ["O": 0xFFDC2626, "B": 0xFFFFFFFF, "G": 0xFF16A34A],
+            "sign_bank":        ["O": 0xFF1E3A8A, "B": 0xFFFACC15, "G": 0xFFFFFFFF],
+            "sign_police":      ["O": 0xFF0F172A, "B": 0xFF2563EB, "G": 0xFFDC2626],
+            "sign_auto":        ["O": 0xFF0F172A, "B": 0xFFFACC15, "G": 0xFFFFFFFF],
+            "sign_food":        ["O": 0xFFEA580C, "B": 0xFFFACC15, "G": 0xFF22C55E],
+            "sign_school":      ["O": 0xFF15803D, "B": 0xFFFFFFFF, "G": 0xFFFACC15],
+            "sign_hospital":    ["O": 0xFFFFFFFF, "B": 0xFFDC2626, "G": 0xFF38BDF8],
+            "sign_gunshop":     ["O": 0xFF18181B, "B": 0xFFDC2626, "G": 0xFFFACC15],
+            "sign_ozon":        ["O": 0xFF1D4ED8, "B": 0xFFEC4899, "G": 0xFFFFFFFF]
+        ]
 
-        drawPixels(new File(blockTexDir, "atm_side.png"), [
-            "MMMMMMMMMMMMMMMM",
-            "MGGGGGGGGGGGGGGM",
-            "MGGGGGGGGGGGGGGM",
-            "MMMMMMMMMMMMMMMM",
-            "MMMMMMMMMMMMMMMM",
-            "MMMMMMMMMMMMMMMM",
-            "MMMMMMMMMMMMMMMM",
-            "MMMMMMMMMMMMMMMM",
-            "MMMMMMMMMMMMMMMM",
-            "MMMMMMMMMMMMMMMM",
-            "MMMMMMMMMMMMMMMM",
-            "MMMMMMMMMMMMMMMM",
-            "MMMMMMMMMMMMMMMM",
-            "MMMMMMMMMMMMMMMM",
-            "MMMMMMMMMMMMMMMM",
-            "MMMMMMMMMMMMMMMM"
-        ], ["M": 0xFF334155, "G": 0xFF10B981])
-
-        drawPixels(new File(blockTexDir, "elevator_panel.png"), [
-            "MMMMMMMMMMMMMMMM",
-            "MLLLLLLLLLLLLLLM",
-            "MLDDDDDDDDDDDDLM",
-            "MLDDYYYYYYYYDDLM",
-            "MLDDDDDDDDDDDDLM",
-            "MLLLLLLLLLLLLLLM",
-            "MLLLLLWWWWLLLLLM",
-            "MLLLLWWWWWWLLLLM",
-            "MLLLLLLLLLLLLLLM",
-            "MLLLLWWWWWWLLLLM",
-            "MLLLLLWWWWLLLLLM",
-            "MLLLLLLLLLLLLLLM",
-            "MLLLLLLLLLLLLLLM",
-            "MLLLLLLLLLLLLLLM",
-            "MLLLLLLLLLLLLLLM",
-            "MMMMMMMMMMMMMMMM"
-        ], ["M": 0xFF475569, "L": 0xFF94A3B8, "D": 0xFF0F172A, "Y": 0xFFFACC15, "W": 0xFF38BDF8])
-
-        drawPixels(new File(blockTexDir, "sign_pyaterochka.png"), [
-            "RRRRRRRRRRRRRRRR",
-            "RRRRRRRRGGGGGRRR",
-            "RRRRRRRGGGGGRRRR",
-            "RRRRWWWWWWWWWRRR",
-            "RRRRWWWWWWWWWRRR",
-            "RRRRWWWWRRRRRRRR",
-            "RRRRWWWWWWWWRRRR",
-            "RRRRWWWWWWWWWRRR",
-            "RRRRRRRRRWWWWRRR",
-            "RRRRRRRRRWWWWRRR",
-            "RRRRWWWWWWWWWRRR",
-            "RRRRWWWWWWWWRRRR",
-            "RRRRRRRRRRRRRRRR",
-            "RRRRRRRRRRRRRRRR",
-            "RRRRRRRRRRRRRRRR",
-            "RRRRRRRRRRRRRRRR"
-        ], ["R": 0xFFDC2626, "W": 0xFFFFFFFF, "G": 0xFF16A34A])
-
-        drawPixels(new File(blockTexDir, "sign_bank.png"), [
-            "BBBBBBBBBBBBBBBB",
-            "BYYYYYYYYYYYYYYB",
-            "BBBBWWWWWWWWBBBB",
-            "BBBBWWYYYYWWBBBB",
-            "BBBBWWYYYYWWBBBB",
-            "BBBBWWWWWWWWBBBB",
-            "BBBBWWBBBBBBBBBB",
-            "BBBBWWWWWWBBBBBB",
-            "BBBBWWBBBBBBBBBB",
-            "BBBBWWWWWWBBBBBB",
-            "BBBBWWBBBBBBBBBB",
-            "BBBBWWBBBBBBBBBB",
-            "BBBBBBBBBBBBBBBB",
-            "BYYYYYYYYYYYYYYB",
-            "BBBBBBBBBBBBBBBB",
-            "BBBBBBBBBBBBBBBB"
-        ], ["B": 0xFF1E3A8A, "Y": 0xFFFACC15, "W": 0xFFFFFFFF])
-
-        drawPixels(new File(blockTexDir, "sign_police.png"), [
-            "DDDDDDDDDDDDDDDD",
-            "DBBBBBBRRRRRRRRD",
-            "DBBBBBBRRRRRRRRD",
-            "DBBWWBBRRWWWWWRD",
-            "DBBWWBBRRWWBBRRD",
-            "DBBBBBBRRRRRRRRD",
-            "DBBBBBBRRRRRRRRD",
-            "DDDDDDDDDDDDDDDD",
-            "DWWWWWWWWWWWWWWD",
-            "DDDDDDDDDDDDDDDD",
-            "DBBBBBBRRRRRRRRD",
-            "DBBBBBBRRRRRRRRD",
-            "DDDDDDDDDDDDDDDD",
-            "DDDDDDDDDDDDDDDD",
-            "DDDDDDDDDDDDDDDD",
-            "DDDDDDDDDDDDDDDD"
-        ], ["D": 0xFF0F172A, "B": 0xFF2563EB, "R": 0xFFDC2626, "W": 0xFFFFFFFF])
-        drawPixels(new File(blockTexDir, "sign_post.png"), [
-            "BBBBBBBBBBBBBBBB",
-            "BBBBBBBBBBBBBBBB",
-            "BBWWWWWWWWWWWWBB",
-            "BBWWBBBBBBBBWWBB",
-            "BBWBBWWWWWWBBWBB",
-            "BBWBBBWWWWBBBWBB",
-            "BBWBBBBWWBBBBWBB",
-            "BBWBBBBBBBBBBWBB",
-            "BBWBBBBBBBBBBWBB",
-            "BBWWWWWWWWWWWWBB",
-            "BBBBBBBBBBBBBBBB",
-            "BBBBBBBBBBBBBBBB",
-            "BBBBBBBBBBBBBBBB",
-            "BBBBBBBBBBBBBBBB",
-            "BBBBBBBBBBBBBBBB",
-            "BBBBBBBBBBBBBBBB"
-        ], ["B": 0xFF1D4ED8, "W": 0xFFFFFFFF])
-
-        drawPixels(new File(blockTexDir, "sign_auto.png"), [
-            "DDDDDDDDDDDDDDDD",
-            "DYYYYYYYYYYYYYYD",
-            "DDDDWWWWWWWWDDDD",
-            "DDDWBBBBBBBBWDDD",
-            "DDWWWWWWWWWWWWDD",
-            "DDWYYWWWWWWYYWDD",
-            "DDWWWWWWWWWWWWDD",
-            "DDDWWDDDDDDWWDDD",
-            "DDDDDDDDDDDDDDDD",
-            "DYYYYYYYYYYYYYYD",
-            "DDDDDDDDDDDDDDDD",
-            "DDDDDDDDDDDDDDDD",
-            "DDDDDDDDDDDDDDDD",
-            "DDDDDDDDDDDDDDDD",
-            "DDDDDDDDDDDDDDDD",
-            "DDDDDDDDDDDDDDDD"
-        ], ["D": 0xFF0F172A, "Y": 0xFFFACC15, "W": 0xFFFFFFFF, "B": 0xFF38BDF8])
-
-        drawPixels(new File(blockTexDir, "sign_food.png"), [
-            "OOOOOOOOOOOOOOOO",
-            "OYYYYYYYYYYYYYYO",
-            "OOOWWWWWWWWWWOOO",
-            "OOWGGGGGGGGGGWOO",
-            "OOWRRRRRRRRRRWOO",
-            "OOOWWWWWWWWWWOOO",
-            "OOOOOOOOOOOOOOOO",
-            "OYYYYYYYYYYYYYYO",
-            "OOOOOOOOOOOOOOOO",
-            "OOOOOOOOOOOOOOOO",
-            "OOOOOOOOOOOOOOOO",
-            "OOOOOOOOOOOOOOOO",
-            "OOOOOOOOOOOOOOOO",
-            "OOOOOOOOOOOOOOOO",
-            "OOOOOOOOOOOOOOOO",
-            "OOOOOOOOOOOOOOOO"
-        ], ["O": 0xFFEA580C, "Y": 0xFFFACC15, "W": 0xFFFEF3C7, "G": 0xFF16A34A, "R": 0xFFDC2626])
-
-        drawPixels(new File(blockTexDir, "gas_pump.png"), [
-            "RRRRRRRRRRRRRRRR",
-            "RWWWWWWWWWWWWWWR",
-            "RWGGGGGGGGGGGGWR",
-            "RWGWWWWWWWWWWGWR",
-            "RWGGGGGGGGGGGGWR",
-            "RWWWWWWWWWWWWWWR",
-            "RRRRRRRRRRRRRRRR",
-            "RRDDDDDDDDDDDDRR",
-            "RRDYYYYYYYYYYDRR",
-            "RRDDDDDDDDDDDDRR",
-            "RRRRRRRRRRRRRRRR",
-            "RRRRRRRRRRRRRRRR",
-            "RRRRRRRRRRRRRRRR",
-            "RRRRRRRRRRRRRRRR",
-            "RRRRRRRRRRRRRRRR",
-            "RRRRRRRRRRRRRRRR"
-        ], ["R": 0xFFDC2626, "W": 0xFFF8FAFC, "G": 0xFF16A34A, "D": 0xFF1E293B, "Y": 0xFFFACC15])
-
-        new File(blockModDir, "atm.json").text = '{"parent":"minecraft:block/orientable","textures":{"top":"citylive:block/atm_side","front":"citylive:block/atm_front","side":"citylive:block/atm_side"}}'
-        new File(stateDir, "atm.json").text = '{"variants":{"":{"model":"citylive:block/atm"}}}'
-        new File(itemModDir, "atm.json").text = '{"parent":"citylive:block/atm"}'
-
-        ["elevator_panel", "sign_pyaterochka", "sign_bank", "sign_police", "sign_post", "sign_auto", "sign_food", "gas_pump"].each { bname ->
+        blockTemplates.each { bname, pal ->
+            drawPixels(new File(blockTexDir, "${bname}.png"), [
+                "OOOOOOOOOOOOOOOO",
+                "OBBBBBBBBBBBBBBO",
+                "OBGGGGGGGGGGGGBO",
+                "OBGGBBBBBBBBGGBO",
+                "OBGBBBBBBBBBBBBO",
+                "OBGBBBBBBBBBBBBO",
+                "OBGGGGGGGGGGGGBO",
+                "OBBBBBBBBBBBBGBO",
+                "OBBBBBBBBBBBBGBO",
+                "OBGGBBBBBBBBGGBO",
+                "OBGGGGGGGGGGGGBO",
+                "OBBBBBBBBBBBBBBO",
+                "OOOOOOOOOOOOOOOO",
+                "OOOOOOOOOOOOOOOO",
+                "OOOOOOOOOOOOOOOO",
+                "OOOOOOOOOOOOOOOO"
+            ], pal)
             new File(blockModDir, "${bname}.json").text = '{"parent":"minecraft:block/cube_all","textures":{"all":"citylive:block/' + bname + '"}}'
             new File(stateDir, "${bname}.json").text = '{"variants":{"":{"model":"citylive:block/' + bname + '"}}}'
             new File(itemModDir, "${bname}.json").text = '{"parent":"citylive:block/' + bname + '"}'
         }
 
-        new File(langDir, "ru_ru.json").text = '{"item.citylive.smartphone":"Смартфон CityOS (NFC)","item.citylive.bank_card":"Банковская карта","item.citylive.cash_5000":"Купюра 5 000 ₽","item.citylive.house_keys":"Ключи от квартиры","item.citylive.contract":"Договор ипотеки","item.citylive.parcel":"Посылка Почты России","item.citylive.car_key_lada":"Ключи: Лада Приора","item.citylive.car_key_gelik":"Ключи: Гелик G63","item.citylive.shawarma":"Сочная Шаурма","item.citylive.fuel_canister":"Канистра АИ-95 (20л)","block.citylive.atm":"Банкомат CityBank","block.citylive.elevator_panel":"Панель вызова лифта","block.citylive.sign_pyaterochka":"Вывеска Пятёрочка","block.citylive.sign_bank":"Вывеска БАНК","block.citylive.sign_police":"Вывеска ПОЛИЦИЯ","block.citylive.sign_post":"Вывеска ПОЧТА РОССИИ","block.citylive.sign_auto":"Вывеска АВТОСАЛОН","block.citylive.sign_food":"Вывеска ШАУРМА","block.citylive.gas_pump":"Бензоколонка АЗС"}'
-        new File(langDir, "en_us.json").text = '{"item.citylive.smartphone":"Smartphone CityOS (NFC)","item.citylive.bank_card":"Bank Card","item.citylive.cash_5000":"5000 RUB Note","item.citylive.house_keys":"Apartment Keys","item.citylive.contract":"Mortgage Contract","item.citylive.parcel":"Russian Post Parcel","item.citylive.car_key_lada":"Keys: Lada Priora","item.citylive.car_key_gelik":"Keys: Gelik G63","item.citylive.shawarma":"Juicy Shawarma","item.citylive.fuel_canister":"Fuel Canister (20L)","block.citylive.atm":"ATM CityBank","block.citylive.elevator_panel":"Elevator Panel","block.citylive.sign_pyaterochka":"Pyaterochka Sign","block.citylive.sign_bank":"Bank Sign","block.citylive.sign_police":"Police Sign","block.citylive.sign_post":"Post Office Sign","block.citylive.sign_auto":"Auto Salon Sign","block.citylive.sign_food":"Shawarma Sign","block.citylive.gas_pump":"Gas Pump"}'
+        new File(langDir, "ru_ru.json").text = '{"item.citylive.smartphone":"Смартфон CityOS Ultra","item.citylive.bank_card":"Банковская карта","item.citylive.cash_5000":"Купюра 5 000 ₽","item.citylive.house_keys":"Ключ от квартиры","item.citylive.gun_license":"Лицензия на оружие (МФЦ)","item.citylive.pistol":"Травмат ПМ","item.citylive.cigarette":"Сигарета","item.citylive.vape":"Вейп HQD","item.citylive.coffee":"Стаканчик Кофе","item.citylive.caviar_red":"Красная икра","item.citylive.caviar_black":"Чёрная икра","item.citylive.kinder":"Киндер-сюрприз","item.citylive.music_player":"Плеер (Музыка)","item.citylive.disc_nautilus":"Пластинка: Наутилус","item.citylive.disc_city":"Пластинка: Мегаполис","item.citylive.paint_album":"Альбом Paint (Рисовать)","item.citylive.escooter":"Электросамокат (3D)","item.citylive.shawarma":"Сочная Шаурма","item.citylive.car_key_lada":"Ключи: Лада Приора","item.citylive.car_key_gelik":"Ключи: Гелик G63","item.citylive.fuel_canister":"Канистра АИ-95","item.citylive.ozon_box":"Посылка OZON","block.citylive.atm":"Банкомат","block.citylive.elevator_panel":"Лифт","block.citylive.traffic_light":"Светофор","block.citylive.jkh_switch":"Рубильник ЖКХ","block.citylive.extinguisher":"Огнетушитель","block.citylive.vending_machine":"Вендинговый автомат","block.citylive.coffee_machine":"Кофемашина","block.citylive.intercom":"Домофон подъезда","block.citylive.gas_pump":"Бензоколонка АЗС","block.citylive.sign_pyaterochka":"Вывеска Пятёрочка","block.citylive.sign_bank":"Вывеска Банк","block.citylive.sign_police":"Вывеска Полиция","block.citylive.sign_auto":"Вывеска Автосалон","block.citylive.sign_food":"Вывеска Шаурма","block.citylive.sign_school":"Вывеска Школа","block.citylive.sign_hospital":"Вывеска Больница","block.citylive.sign_gunshop":"Вывеска Оружие","block.citylive.sign_ozon":"Вывеска OZON"}'
+        new File(langDir, "en_us.json").text = '{"item.citylive.smartphone":"Smartphone CityOS Ultra"}'
     }
 }
 
