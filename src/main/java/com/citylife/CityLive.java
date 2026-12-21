@@ -698,8 +698,9 @@ public class CityLive implements ModInitializer {
                 world.setBlockAndUpdate(o.offset(x, -1, z), isVillageZone ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.SMOOTH_STONE.defaultBlockState());
                 for (int y = 0; y < 38; y++) world.setBlockAndUpdate(o.offset(x, y, z), Blocks.AIR.defaultBlockState());
 
-                boolean roadX = (z >= 24 && z <= 30) || (z >= 62 && z <= 68) || (z >= 96 && z <= 101);
-                boolean roadZ = ((x >= 32 && x <= 38) || (x >= 76 && x <= 82)) && z < 102;
+                       world.setBlockAndUpdate(o.offset(97, 0, 40), Blocks.LADDER.defaultBlockState());
+                      world.setBlockAndUpdate(o.offset(97, 1, 40), Blocks.LADDER.defaultBlockState());
+
                 if (roadX || roadZ) {
                     world.setBlockAndUpdate(o.offset(x, -1, z), Blocks.BLACK_CONCRETE.defaultBlockState());
                     if (((z == 27 || z == 65) && x % 4 == 0 && !roadZ) || ((x == 35 || x == 79) && z % 4 == 0 && !roadX)) {
@@ -886,15 +887,19 @@ public class CityLive implements ModInitializer {
         if (aptNum != null) doorToApt.put(doorPos.immutable(), aptNum);
     }
 
-    private static void spawnLabel(ServerLevel world, BlockPos pos, String text) {
-        Display.TextDisplay td = EntityType.TEXT_DISPLAY.create(world);
-        if (td != null) {
-            td.moveTo(pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, 0, 0);
-            td.setText(Component.literal(text));
-            td.setBillboardConstraints(Display.BillboardConstraints.CENTER);
-            world.addFreshEntity(td);
+        private static void spawnLabel(ServerLevel world, BlockPos pos, String text) {
+        net.minecraft.world.entity.decoration.ArmorStand tag = EntityType.ARMOR_STAND.create(world);
+        if (tag != null) {
+            tag.moveTo(pos.getX() + 0.5, pos.getY() - 0.8, pos.getZ() + 0.5, 0, 0);
+            tag.setCustomName(Component.literal(text));
+            tag.setCustomNameVisible(true);
+            tag.setInvisible(true);
+            tag.setNoGravity(true);
+            tag.setInvulnerable(true);
+            world.addFreshEntity(tag);
         }
     }
+
 
     private static void buildBox(ServerLevel world, BlockPos pos, int w, int h, int d, BlockState wall, BlockState roof, Direction doorSide, Integer aptNum) {
         for (int x = 0; x < w; x++) {
