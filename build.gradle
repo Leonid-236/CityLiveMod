@@ -191,7 +191,83 @@ tasks.register('generateAssets') {
             "................"
         ], ["C": 0xFF92400E, "D": 0xFFB45309, "B": 0xFF1D4ED8, "W": 0xFFFFFFFF, "G": 0xFF94A3B8])
 
-        ["smartphone", "bank_card", "cash_5000", "house_keys", "contract", "parcel"].each { name ->
+        drawPixels(new File(itemTexDir, "shawarma.png"), [
+            "................",
+            "......YYYY......",
+            ".....YWWWWY.....",
+            "....YWGGGGWY....",
+            "....YWRRRRWY....",
+            "...YWGGGGGGWY...",
+            "...YWYYYYYYWY...",
+            "..YWGGGGGGGGWY..",
+            "..YWWWWWWWWWWY..",
+            "...YYYYYYYYYY...",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................"
+        ], ["Y": 0xFFD97706, "W": 0xFFFEF3C7, "G": 0xFF22C55E, "R": 0xFFEF4444])
+
+        drawPixels(new File(itemTexDir, "car_key_lada.png"), [
+            "................",
+            ".....RRRR.......",
+            "....R....R......",
+            "....R....R......",
+            ".....RRRR.......",
+            "......MM........",
+            ".....MMMM.......",
+            "......MM........",
+            "......MMMM......",
+            "......MM........",
+            "......MMMMM.....",
+            "......MM........",
+            "................",
+            "................",
+            "................",
+            "................"
+        ], ["R": 0xFFDC2626, "M": 0xFFE2E8F0])
+
+        drawPixels(new File(itemTexDir, "car_key_gelik.png"), [
+            "................",
+            ".....OOOO.......",
+            "....OYYYYO......",
+            "....OYYYYO......",
+            ".....OOOO.......",
+            "......MM........",
+            ".....MMMM.......",
+            "......MM........",
+            "......MMMM......",
+            "......MM........",
+            "......MMMMM.....",
+            "......MM........",
+            "................",
+            "................",
+            "................",
+            "................"
+        ], ["O": 0xFF0F172A, "Y": 0xFFFACC15, "M": 0xFF94A3B8])
+
+        drawPixels(new File(itemTexDir, "fuel_canister.png"), [
+            "................",
+            ".....RRRRRR.....",
+            "....R......R....",
+            "....RRRRRRRR....",
+            "...RRRRRRRRRR...",
+            "...RRYYYYYYRR...",
+            "...RRYRRRRRYR...",
+            "...RRYRRRRRYR...",
+            "...RRYYYYYYRR...",
+            "...RRRRRRRRRR...",
+            "...RRRRRRRRRR...",
+            "....RRRRRRRR....",
+            "................",
+            "................",
+            "................",
+            "................"
+        ], ["R": 0xFFDC2626, "Y": 0xFFFACC15])
+
+        ["smartphone", "bank_card", "cash_5000", "house_keys", "contract", "parcel", "shawarma", "car_key_lada", "car_key_gelik", "fuel_canister"].each { name ->
             new File(itemModDir, "${name}.json").text = '{"parent":"item/generated","textures":{"layer0":"citylive:item/' + name + '"}}'
         }
         drawPixels(new File(blockTexDir, "atm_front.png"), [
@@ -307,7 +383,6 @@ tasks.register('generateAssets') {
             "DDDDDDDDDDDDDDDD",
             "DDDDDDDDDDDDDDDD"
         ], ["D": 0xFF0F172A, "B": 0xFF2563EB, "R": 0xFFDC2626, "W": 0xFFFFFFFF])
-
         drawPixels(new File(blockTexDir, "sign_post.png"), [
             "BBBBBBBBBBBBBBBB",
             "BBBBBBBBBBBBBBBB",
@@ -327,28 +402,43 @@ tasks.register('generateAssets') {
             "BBBBBBBBBBBBBBBB"
         ], ["B": 0xFF1D4ED8, "W": 0xFFFFFFFF])
 
-               drawPixels(new File(itemTexDir, "fuel_canister.png"), [
-            "................",
-            ".....RRRRRR.....",
-            "....R......R....",
-            "....RRRRRRRR....",
-            "...RRRRRRRRRR...",
-            "...RRYYYYYYRR...",
-            "...RRYRRRRRYR...",
-            "...RRYRRRRRYR...",
-            "...RRYYYYYYRR...",
-            "...RRRRRRRRRR...",
-            "...RRRRRRRRRR...",
-            "....RRRRRRRR....",
-            "................",
-            "................",
-            "................",
-            "................"
-        ], ["R": 0xFFDC2626, "Y": 0xFFFACC15])
+        drawPixels(new File(blockTexDir, "sign_auto.png"), [
+            "DDDDDDDDDDDDDDDD",
+            "DYYYYYYYYYYYYYYD",
+            "DDDDWWWWWWWWDDDD",
+            "DDDWBBBBBBBBWDDD",
+            "DDWWWWWWWWWWWWDD",
+            "DDWYYWWWWWWYYWDD",
+            "DDWWWWWWWWWWWWDD",
+            "DDDWWDDDDDDWWDDD",
+            "DDDDDDDDDDDDDDDD",
+            "DYYYYYYYYYYYYYYD",
+            "DDDDDDDDDDDDDDDD",
+            "DDDDDDDDDDDDDDDD",
+            "DDDDDDDDDDDDDDDD",
+            "DDDDDDDDDDDDDDDD",
+            "DDDDDDDDDDDDDDDD",
+            "DDDDDDDDDDDDDDDD"
+        ], ["D": 0xFF0F172A, "Y": 0xFFFACC15, "W": 0xFFFFFFFF, "B": 0xFF38BDF8])
 
-        ["car_key_lada", "car_key_gelik", "shawarma", "fuel_canister"].each { name ->
-            new File(itemModDir, "${name}.json").text = '{"parent":"item/generated","textures":{"layer0":"citylive:item/' + name + '"}}'
-        }
+        drawPixels(new File(blockTexDir, "sign_food.png"), [
+            "OOOOOOOOOOOOOOOO",
+            "OYYYYYYYYYYYYYYO",
+            "OOOWWWWWWWWWWOOO",
+            "OOWGGGGGGGGGGWOO",
+            "OOWRRRRRRRRRRWOO",
+            "OOOWWWWWWWWWWOOO",
+            "OOOOOOOOOOOOOOOO",
+            "OYYYYYYYYYYYYYYO",
+            "OOOOOOOOOOOOOOOO",
+            "OOOOOOOOOOOOOOOO",
+            "OOOOOOOOOOOOOOOO",
+            "OOOOOOOOOOOOOOOO",
+            "OOOOOOOOOOOOOOOO",
+            "OOOOOOOOOOOOOOOO",
+            "OOOOOOOOOOOOOOOO",
+            "OOOOOOOOOOOOOOOO"
+        ], ["O": 0xFFEA580C, "Y": 0xFFFACC15, "W": 0xFFFEF3C7, "G": 0xFF16A34A, "R": 0xFFDC2626])
 
         drawPixels(new File(blockTexDir, "gas_pump.png"), [
             "RRRRRRRRRRRRRRRR",
@@ -379,8 +469,8 @@ tasks.register('generateAssets') {
             new File(itemModDir, "${bname}.json").text = '{"parent":"citylive:block/' + bname + '"}'
         }
 
-        new File(langDir, "ru_ru.json").text = '{"item.citylive.smartphone":"Смартфон CityOS","item.citylive.bank_card":"Банковская карта","item.citylive.cash_5000":"Купюра 5 000 ₽","item.citylive.house_keys":"Ключи от квартиры","item.citylive.contract":"Договор ипотеки","item.citylive.parcel":"Посылка Почты России","item.citylive.car_key_lada":"Ключи: Лада Приора","item.citylive.car_key_gelik":"Ключи: Гелик G63","item.citylive.shawarma":"Сочная Шаурма","item.citylive.fuel_canister":"Канистра АИ-95 (20л)","block.citylive.atm":"Банкомат CityBank","block.citylive.elevator_panel":"Панель вызова лифта","block.citylive.sign_pyaterochka":"Вывеска Пятёрочка","block.citylive.sign_bank":"Вывеска БАНК","block.citylive.sign_police":"Вывеска ПОЛИЦИЯ","block.citylive.sign_post":"Вывеска ПОЧТА РОССИИ","block.citylive.sign_auto":"Вывеска АВТОСАЛОН","block.citylive.sign_food":"Вывеска ШАУРМА","block.citylive.gas_pump":"Бензоколонка АЗС"}'
-        new File(langDir, "en_us.json").text = '{"item.citylive.smartphone":"Smartphone CityOS","item.citylive.bank_card":"Bank Card","item.citylive.cash_5000":"5000 RUB Note","item.citylive.house_keys":"Apartment Keys","item.citylive.contract":"Mortgage Contract","item.citylive.parcel":"Russian Post Parcel","item.citylive.car_key_lada":"Keys: Lada Priora","item.citylive.car_key_gelik":"Keys: Gelik G63","item.citylive.shawarma":"Juicy Shawarma","item.citylive.fuel_canister":"Fuel Canister (20L)","block.citylive.atm":"ATM CityBank","block.citylive.elevator_panel":"Elevator Panel","block.citylive.sign_pyaterochka":"Pyaterochka Sign","block.citylive.sign_bank":"Bank Sign","block.citylive.sign_police":"Police Sign","block.citylive.sign_post":"Post Office Sign","block.citylive.sign_auto":"Auto Salon Sign","block.citylive.sign_food":"Shawarma Sign","block.citylive.gas_pump":"Gas Pump"}'
+        new File(langDir, "ru_ru.json").text = '{"item.citylive.smartphone":"Смартфон CityOS (NFC)","item.citylive.bank_card":"Банковская карта","item.citylive.cash_5000":"Купюра 5 000 ₽","item.citylive.house_keys":"Ключи от квартиры","item.citylive.contract":"Договор ипотеки","item.citylive.parcel":"Посылка Почты России","item.citylive.car_key_lada":"Ключи: Лада Приора","item.citylive.car_key_gelik":"Ключи: Гелик G63","item.citylive.shawarma":"Сочная Шаурма","item.citylive.fuel_canister":"Канистра АИ-95 (20л)","block.citylive.atm":"Банкомат CityBank","block.citylive.elevator_panel":"Панель вызова лифта","block.citylive.sign_pyaterochka":"Вывеска Пятёрочка","block.citylive.sign_bank":"Вывеска БАНК","block.citylive.sign_police":"Вывеска ПОЛИЦИЯ","block.citylive.sign_post":"Вывеска ПОЧТА РОССИИ","block.citylive.sign_auto":"Вывеска АВТОСАЛОН","block.citylive.sign_food":"Вывеска ШАУРМА","block.citylive.gas_pump":"Бензоколонка АЗС"}'
+        new File(langDir, "en_us.json").text = '{"item.citylive.smartphone":"Smartphone CityOS (NFC)","item.citylive.bank_card":"Bank Card","item.citylive.cash_5000":"5000 RUB Note","item.citylive.house_keys":"Apartment Keys","item.citylive.contract":"Mortgage Contract","item.citylive.parcel":"Russian Post Parcel","item.citylive.car_key_lada":"Keys: Lada Priora","item.citylive.car_key_gelik":"Keys: Gelik G63","item.citylive.shawarma":"Juicy Shawarma","item.citylive.fuel_canister":"Fuel Canister (20L)","block.citylive.atm":"ATM CityBank","block.citylive.elevator_panel":"Elevator Panel","block.citylive.sign_pyaterochka":"Pyaterochka Sign","block.citylive.sign_bank":"Bank Sign","block.citylive.sign_police":"Police Sign","block.citylive.sign_post":"Post Office Sign","block.citylive.sign_auto":"Auto Salon Sign","block.citylive.sign_food":"Shawarma Sign","block.citylive.gas_pump":"Gas Pump"}'
     }
 }
 
