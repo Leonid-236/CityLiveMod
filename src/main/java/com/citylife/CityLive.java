@@ -681,7 +681,7 @@ public class CityLive implements ModInitializer {
             }
         });
     }
-    private static void spawn3DVehicle(ServerLevel world, ServerPlayer player, int type) {
+       private static void spawn3DVehicle(ServerLevel world, ServerPlayer player, int type) {
         Boat car = EntityType.BOAT.create(world);
         if (car != null) {
             Vec3 look = player.getLookAngle();
@@ -694,6 +694,19 @@ public class CityLive implements ModInitializer {
             car.setCustomNameVisible(true);
             car.setMaxUpStep(1.1f);
             world.addFreshEntity(car);
+
+            BlockState bodyState = type == 2 ? Blocks.BLACK_CONCRETE.defaultBlockState() : (type == 1 ? Blocks.WHITE_CONCRETE.defaultBlockState() : Blocks.LIME_CONCRETE.defaultBlockState());
+            net.minecraft.world.entity.item.FallingBlockEntity body = net.minecraft.world.entity.item.FallingBlockEntity.fall(world, BlockPos.containing(cx, cy + 2, cz), bodyState);
+            body.time = -999999;
+            body.setNoGravity(true);
+            body.dropItem = false;
+            body.startRiding(car, true);
+
+            player.startRiding(car, true);
+            carFuel.putIfAbsent(player.getUUID(), 100.0f);
+            player.sendSystemMessage(Component.literal("§e[Транспорт] §f" + title + " готов! Езда: §aW/A/S/D§f, Сигнал: §bПробел§f."));
+        }
+    }
 
             Display.BlockDisplay body = EntityType.BLOCK_DISPLAY.create(world);
             if (body != null) {
@@ -966,7 +979,7 @@ public class CityLive implements ModInitializer {
 
     private static void placeBed(ServerLevel world, BlockPos footPos) {
         world.setBlockAndUpdate(footPos, Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.SOUTH).setValue(BedBlock.PART, BedPart.FOOT));
-        world.setBlockAndUpdate(footPos.south(), Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.SOUTH).setValue(BedPart.HEAD));
+        world.setBlockAndUpdate(footPos.south(), Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.SOUTH).setValue(BedBlock.PART, BedPart.HEAD));
     }
 
     private static void fillChest(ServerLevel world, BlockPos pos, ItemStack... items) {
