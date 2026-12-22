@@ -32,10 +32,7 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.item.FallingBlockEntity;
-import net.minecraft.world.entity.monster.Vindicator;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.projectile.Snowball;
@@ -44,14 +41,16 @@ import net.minecraft.world.entity.vehicle.Minecart;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.DyeableLeatherItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -130,10 +129,12 @@ public class CityLive implements ModInitializer {
     public static final Block SIGN_GUNSHOP = new Block(FabricBlockSettings.copyOf(Blocks.BLACK_CONCRETE).luminance(12));
     public static final Block SIGN_OZON = new Block(FabricBlockSettings.copyOf(Blocks.BLUE_CONCRETE).luminance(12));
     public static final Block SIGN_METRO = new Block(FabricBlockSettings.copyOf(Blocks.BLUE_CONCRETE).luminance(12));
+    public static final Block SIGN_MFC = new Block(FabricBlockSettings.copyOf(Blocks.LIGHT_BLUE_CONCRETE).luminance(12));
+    public static final Block SIGN_KIOSK = new Block(FabricBlockSettings.copyOf(Blocks.ORANGE_CONCRETE).luminance(12));
 
     public static final CreativeModeTab CITY_TAB = FabricItemGroup.builder()
             .icon(() -> new ItemStack(SMARTPHONE))
-            .title(Component.literal("Город и Жизнь 6.0"))
+            .title(Component.literal("Город и Жизнь 7.0"))
             .displayItems((context, entries) -> {
                 entries.accept(SMARTPHONE); entries.accept(PASSPORT); entries.accept(CHEAT_REMOTE);
                 entries.accept(SPRAY_CAN); entries.accept(SLED); entries.accept(CUSTOM_DISC);
@@ -150,8 +151,23 @@ public class CityLive implements ModInitializer {
                 entries.accept(GAS_PUMP); entries.accept(SIGN_PYATEROCHKA); entries.accept(SIGN_BANK);
                 entries.accept(SIGN_POLICE); entries.accept(SIGN_AUTO); entries.accept(SIGN_FOOD);
                 entries.accept(SIGN_SCHOOL); entries.accept(SIGN_HOSPITAL); entries.accept(SIGN_GUNSHOP);
-                entries.accept(SIGN_OZON); entries.accept(SIGN_METRO);
+                entries.accept(SIGN_OZON); entries.accept(SIGN_METRO); entries.accept(SIGN_MFC);
+                entries.accept(SIGN_KIOSK);
             }).build();
+
+    private static class ComplexVehicle {
+        final Boat root;
+        final int type; // 0=scooter, 1=lada, 2=gelik, 3=sled, 4=tram, 5=metro
+        final boolean isNpcTraffic;
+        final List<ArmorStand> parts = new ArrayList<>();
+        final List<Vec3> offsets = new ArrayList<>();
+
+        ComplexVehicle(Boat root, int type, boolean isNpcTraffic) {
+            this.root = root;
+            this.type = type;
+            this.isNpcTraffic = isNpcTraffic;
+        }
+    }
 
     private static final Map<UUID, Integer> balance = new HashMap<>();
     private static final Map<UUID, Integer> debt = new HashMap<>();
@@ -165,7 +181,7 @@ public class CityLive implements ModInitializer {
     private static final Map<UUID, List<ItemStack>> ozonOrders = new HashMap<>();
     private static final Map<BlockPos, Integer> doorToApt = new HashMap<>();
     private static final List<Integer> availableApts = new ArrayList<>();
-    private static final List<Boat> npcTrafficCars = new ArrayList<>();
+    private static final List<ComplexVehicle> activeVehicles = new ArrayList<>();
     private static final Set<String> builtWorlds = new HashSet<>();
     private static boolean cityPowerOn = true;
     private static String presidentName = "Иван Петров";
@@ -228,6 +244,8 @@ public class CityLive implements ModInitializer {
         registerBlockWithItem("sign_gunshop", SIGN_GUNSHOP);
         registerBlockWithItem("sign_ozon", SIGN_OZON);
         registerBlockWithItem("sign_metro", SIGN_METRO);
+        registerBlockWithItem("sign_mfc", SIGN_MFC);
+        registerBlockWithItem("sign_kiosk", SIGN_KIOSK);
 
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, new ResourceLocation("citylive", "city_tab"), CITY_TAB);
 
@@ -240,7 +258,7 @@ public class CityLive implements ModInitializer {
                 builtWorlds.add(worldKey);
                 lastCityOrigin = player.blockPosition().offset(6, 0, 6);
                 buildMegapolisAndVillage(world, lastCityOrigin);
-                player.sendSystemMessage(Component.literal("§6[Мегаполис 6.0] §fПостроен живой город с метро, подземной канализацией, жителями на машинах, снежным курортом с санями, арочным мостом и балконами!"));
+                player.sendSystemMessage(Component.literal("§6[Мегаполис 7.0] §fПостроен реалистичный город: настоящие 3D-машины, движущийся трамвай, метро со спуском и поездом, брежневки с балконами и торговые меню у всех продавцов!"));
             }
         });
 
@@ -303,7 +321,7 @@ public class CityLive implements ModInitializer {
                     return InteractionResultHolder.success(stack);
                 } else if (stack.is(CAR_KEY_LADA) || stack.is(CAR_KEY_GELIK) || stack.is(ESCOOTER) || stack.is(SLED)) {
                     int type = stack.is(CAR_KEY_GELIK) ? 2 : (stack.is(CAR_KEY_LADA) ? 1 : (stack.is(ESCOOTER) ? 0 : 3));
-                    spawn3DVehicle((ServerLevel) world, (ServerPlayer) player, type);
+                    spawnComplex3DVehicle((ServerLevel) world, (ServerPlayer) player, player.position(), player.getYRot(), type, false);
                     return InteractionResultHolder.success(stack);
                 } else if (stack.is(FUEL_CANISTER)) {
                     stack.shrink(1);
@@ -317,29 +335,27 @@ public class CityLive implements ModInitializer {
 
 
         UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
-            if (!world.isClientSide && hand == InteractionHand.MAIN_HAND && entity instanceof Villager) {
-                String name = entity.getName().getString();
+            if (!world.isClientSide && hand == InteractionHand.MAIN_HAND && entity instanceof Villager trader) {
+                String name = trader.getName().getString();
                 int money = balance.getOrDefault(player.getUUID(), 5000);
-                boolean isNfc = player.getMainHandItem().is(SMARTPHONE);
+
+                // Если у продавца настроено стандартное меню торговли жителей (Ларёк, МФЦ, Оружейник, Касса метро, МузМаг, Шаурма, Пятёрочка)
+                if (!trader.getOffers().isEmpty() && !player.isShiftKeyDown()) {
+                    trader.setTradingPlayer(player);
+                    trader.openTradingScreen(player, trader.getDisplayName(), 1);
+                    return InteractionResult.SUCCESS;
+                }
 
                 if (name.contains("Курьер")) {
                     player.getInventory().add(new ItemStack(SHAWARMA, 2));
                     player.getInventory().add(new ItemStack(COFFEE, 2));
                     player.sendSystemMessage(Component.literal("§a[Доставка] §fВаш заказ привезён прямо к двери!"));
-                    entity.discard();
-                    return InteractionResult.SUCCESS;
-                } else if (name.contains("Метро")) {
-                    if (money >= 100) {
-                        balance.put(player.getUUID(), money - 100);
-                        player.getInventory().add(new ItemStack(METRO_TICKET, 2));
-                        payNfcSound((ServerLevel) world, (ServerPlayer) player, isNfc);
-                        player.sendSystemMessage(Component.literal("§b[Метрополитен] §fКуплены 2 жетона метро за 100 ₽! Проходите через турникет."));
-                    } else player.sendSystemMessage(Component.literal("§c[Касса Метро] §fЖетон стоит 100 ₽."));
+                    trader.discard();
                     return InteractionResult.SUCCESS;
                 } else if (name.contains("Ратуша") || name.contains("Президент")) {
                     if (!player.getInventory().contains(new ItemStack(PASSPORT))) {
                         player.getInventory().add(new ItemStack(PASSPORT));
-                        player.sendSystemMessage(Component.literal("§6[Ратуша] §fВам выдан официальный §eПаспорт Гражданина Мегаполиса§f! Президент: §b" + presidentName));
+                        player.sendSystemMessage(Component.literal("§6[Ратуша] §fВам выдан официальный §eПаспорт Гражданина§f! Президент: §b" + presidentName));
                     } else {
                         player.sendSystemMessage(Component.literal("§6[Ратуша] §fДействующий Президент: §e" + presidentName + "§f. Выборы каждые 5 дней, перепись каждые 6 дней!"));
                     }
@@ -351,26 +367,6 @@ public class CityLive implements ModInitializer {
                         orders.clear();
                         player.sendSystemMessage(Component.literal("§9[ПВЗ OZON] §fВы забрали все свои заказы!"));
                     } else player.sendSystemMessage(Component.literal("§9[ПВЗ OZON] §fЗаказов нет — оформите их в смартфоне."));
-                    return InteractionResult.SUCCESS;
-                } else if (name.contains("МФЦ")) {
-                    if (money >= 10000) {
-                        balance.put(player.getUUID(), money - 10000);
-                        player.getInventory().add(new ItemStack(GUN_LICENSE));
-                        payNfcSound((ServerLevel) world, (ServerPlayer) player, isNfc);
-                        player.sendSystemMessage(Component.literal("§9[МФЦ] §fВыдана §eЛицензия на оружие §fза 10 000 ₽!"));
-                    } else player.sendSystemMessage(Component.literal("§c[МФЦ] §fНужно 10 000 ₽."));
-                    return InteractionResult.SUCCESS;
-                } else if (name.contains("Оружейник")) {
-                    openScreenFor((ServerPlayer) player, 2);
-                    return InteractionResult.SUCCESS;
-                } else if (name.contains("Ларёк")) {
-                    int cashCount = player.getInventory().countItem(CASH_5000);
-                    if (cashCount >= 1) {
-                        player.getInventory().clearOrCountMatchingItems(st -> st.is(CASH_5000), 1, player.inventoryMenu.getCraftSlots());
-                        player.getInventory().add(new ItemStack(CIGARETTE, 10));
-                        player.getInventory().add(new ItemStack(VAPE, 1));
-                        player.sendSystemMessage(Component.literal("§6[Ларёк 24/7] §fПродано за наличные (5 000 ₽): сигареты и вейп!"));
-                    } else player.sendSystemMessage(Component.literal("§c[Ларёк] §fОплата только наличными (нужна купюра 5 000 ₽)!"));
                     return InteractionResult.SUCCESS;
                 } else if (name.contains("Врач")) {
                     if (money >= 2000) {
@@ -386,14 +382,6 @@ public class CityLive implements ModInitializer {
                     fatigue.put(player.getUUID(), Math.min(100, fatigue.getOrDefault(player.getUUID(), 0) + 25));
                     player.sendSystemMessage(Component.literal("§6[Завод] §fСмена отработана! Зарплата: §a+3 500 ₽§f."));
                     return InteractionResult.SUCCESS;
-                } else if (name.contains("Меломан")) {
-                    if (money >= 3000) {
-                        balance.put(player.getUUID(), money - 3000);
-                        player.getInventory().add(new ItemStack(MUSIC_PLAYER));
-                        player.getInventory().add(new ItemStack(CUSTOM_DISC));
-                        player.sendSystemMessage(Component.literal("§d[МузМаг] §fКуплены Плеер и Кастомная пластинка «Городской Бит» за 3 000 ₽!"));
-                    }
-                    return InteractionResult.SUCCESS;
                 } else if (name.contains("Банкир")) {
                     openScreenFor((ServerPlayer) player, 0);
                     return InteractionResult.SUCCESS;
@@ -407,22 +395,15 @@ public class CityLive implements ModInitializer {
                     out.writeInt(money);
                     ServerPlayNetworking.send((ServerPlayer) player, OPEN_CASINO_PACKET, out);
                     return InteractionResult.SUCCESS;
-                } else if (name.contains("Шаурмист")) {
-                    if (money >= 250) {
-                        balance.put(player.getUUID(), money - 250);
-                        player.getInventory().add(new ItemStack(SHAWARMA, 2));
-                        player.sendSystemMessage(Component.literal("§6[Шаурма] §fДержи 2 шаурмы за 250 ₽!"));
-                    }
-                    return InteractionResult.SUCCESS;
                 } else if (name.contains("Галя")) {
                     ServerPlayNetworking.send((ServerPlayer) player, OPEN_MINIGAME_PACKET, PacketByteBufs.create());
                     return InteractionResult.SUCCESS;
                 } else {
                     String[] phrases = {
-                        "§fПрокатись на метро до Снежного курорта — там крутая гора и сани!",
-                        "§fВидел новое граффити на стене дома? Красота!",
-                        "§fВ канализации под городом есть тайный ход к реке!",
-                        "§fУ нас в городе теперь настоящие пробки из машин!"
+                        "§fПрокатись на красном трамвае по главной улице или спустись в метро!",
+                        "§fВидел наше новое граффити и 5-этажные брежневки с балконами?",
+                        "§fУ продавцов теперь обычное меню торговли, как у жителей!",
+                        "§fЗа мостом огромный снежный курорт — бери сани и катись с горы!"
                     };
                     player.sendSystemMessage(Component.literal("§e[" + name.replace(" §7(ПКМ)", "") + "] " + phrases[rng.nextInt(phrases.length)]));
                     return InteractionResult.SUCCESS;
@@ -455,10 +436,10 @@ public class CityLive implements ModInitializer {
                     if (tickets >= 1 || isNfc) {
                         if (tickets >= 1) player.getInventory().clearOrCountMatchingItems(st -> st.is(METRO_TICKET), 1, player.inventoryMenu.getCraftSlots());
                         else payNfcSound((ServerLevel) world, (ServerPlayer) player, true);
-                        player.teleportTo(pos.getX() + 0.5, pos.getY() - 5, pos.getZ() + 3.5);
-                        player.sendSystemMessage(Component.literal("§b[Метро] §fПроход разрешён! Садитесь в вагон метро на рельсах."));
+                        world.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                        player.sendSystemMessage(Component.literal("§b[Турникет Метро] §fПроход открыт! Садитесь в поезд метро на платформе."));
                     } else {
-                        player.sendSystemMessage(Component.literal("§c[Турникет Метро] §fКупите Жетон Метро у кассира (100 ₽) или приложите Смартфон!"));
+                        player.sendSystemMessage(Component.literal("§c[Турникет Метро] §fКупите Жетон Метро у кассира или приложите Смартфон!"));
                     }
                     return InteractionResult.SUCCESS;
                 } else if (state.is(JKH_SWITCH)) {
@@ -530,6 +511,7 @@ public class CityLive implements ModInitializer {
                 if (player.getVehicle() instanceof Boat car) {
                     if (honk) player.serverLevel().playSound(null, car.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 1.0f, 0.7f);
                     String vName = car.getName().getString();
+                    if (vName.contains("Трамвай") || vName.contains("Метро")) return;
                     boolean isNoFuel = vName.contains("Самокат") || vName.contains("Сани");
                     boolean isGelik = vName.contains("G63");
                     float fuel = carFuel.getOrDefault(player.getUUID(), 100.0f);
@@ -553,7 +535,6 @@ public class CityLive implements ModInitializer {
             });
         });
 
-
         ServerPlayNetworking.registerGlobalReceiver(MINIGAME_REWARD_PACKET, (server, player, handler, buf, responseSender) -> {
             int delta = buf.readInt();
             server.execute(() -> {
@@ -573,7 +554,7 @@ public class CityLive implements ModInitializer {
                     if (money >= 600) {
                         balance.put(player.getUUID(), money - 600);
                         BlockPos door = player.blockPosition().offset(2, 0, 2);
-                        spawnVillagerNPC(player.serverLevel(), door, "§aКурьер Доставки §7(ПКМ)", VillagerProfession.FARMER, true);
+                        spawnVillagerNPC(player.serverLevel(), door, "§aКурьер Доставки §7(ПКМ)", VillagerProfession.FARMER, true, null);
                         player.sendSystemMessage(Component.literal("§a[Доставка] §fКурьер уже ждёт у вашей двери (-600 ₽)!"));
                     } else player.sendSystemMessage(Component.literal("§c[Доставка] §fНужно 600 ₽!"));
                 } else if (action == 42) {
@@ -672,12 +653,22 @@ public class CityLive implements ModInitializer {
         ServerTickEvents.END_WORLD_TICK.register(world -> {
             long time = world.getDayTime();
             if (lastCityOrigin != null) {
-                for (Boat car : npcTrafficCars) {
-                    if (car != null && car.isAlive() && car.getControllingPassenger() == null) {
-                        double nextX = car.getX() + 0.18;
-                        if (nextX > lastCityOrigin.getX() + 105) nextX = lastCityOrigin.getX() + 4;
-                        car.moveTo(nextX, car.getY(), car.getZ(), -90f, 0f);
+                for (ComplexVehicle cv : activeVehicles) {
+                    if (cv.root == null || !cv.root.isAlive()) continue;
+                    if (cv.type == 4) {
+                        double nx = cv.root.getX() + 0.25;
+                        if (nx > lastCityOrigin.getX() + 104) nx = lastCityOrigin.getX() + 6;
+                        cv.root.teleportTo(nx, cv.root.getY(), cv.root.getZ());
+                    } else if (cv.type == 5) {
+                        double nx = cv.root.getX() + 0.45;
+                        if (nx > lastCityOrigin.getX() + 132) nx = lastCityOrigin.getX() + 42;
+                        cv.root.teleportTo(nx, cv.root.getY(), cv.root.getZ());
+                    } else if (cv.isNpcTraffic && cv.root.getControllingPassenger() == null) {
+                        double nx = cv.root.getX() + 0.20;
+                        if (nx > lastCityOrigin.getX() + 104) nx = lastCityOrigin.getX() + 6;
+                        cv.root.teleportTo(nx, cv.root.getY(), cv.root.getZ());
                     }
+                    syncVehicleParts(cv);
                 }
             }
 
@@ -715,43 +706,103 @@ public class CityLive implements ModInitializer {
             }
         });
     }
-    private static void spawn3DVehicle(ServerLevel world, ServerPlayer player, int type) {
-        Boat car = EntityType.BOAT.create(world);
-        if (car != null) {
-            Vec3 look = player.getLookAngle();
-            double cx = player.getX() + look.x * 2.5;
-            double cy = player.getY() + 0.5;
-            double cz = player.getZ() + look.z * 2.5;
-            car.moveTo(cx, cy, cz, player.getYRot(), 0);
-            String title = type == 2 ? "§0§lMercedes G63 AMG" : (type == 1 ? "§c§lЛада Приора" : (type == 3 ? "§b§lСкоростные Сани" : "§a§lЭлектросамокат 3D"));
-            car.setCustomName(Component.literal(title));
-            car.setCustomNameVisible(true);
-            car.setMaxUpStep(1.1f);
-            world.addFreshEntity(car);
 
-            BlockState bodyState = type == 2 ? Blocks.BLACK_CONCRETE.defaultBlockState() : (type == 1 ? Blocks.WHITE_CONCRETE.defaultBlockState() : (type == 3 ? Blocks.OAK_SLAB.defaultBlockState() : Blocks.LIME_CONCRETE.defaultBlockState()));
-            FallingBlockEntity body = FallingBlockEntity.fall(world, BlockPos.containing(cx, cy + 2, cz), bodyState);
-            body.time = -999999;
-            body.setNoGravity(true);
-            body.dropItem = false;
-            body.startRiding(car, true);
+    private static void addPart(ServerLevel world, ComplexVehicle cv, double dx, double dy, double dz, Item headItem) {
+        ArmorStand part = EntityType.ARMOR_STAND.create(world);
+        if (part != null) {
+            part.moveTo(cv.root.getX() + dx, cv.root.getY() + dy, cv.root.getZ() + dz, cv.root.getYRot(), 0);
+            part.setInvisible(true);
+            part.setNoGravity(true);
+            part.setInvulnerable(true);
+            part.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(headItem));
+            world.addFreshEntity(part);
+            cv.parts.add(part);
+            cv.offsets.add(new Vec3(dx, dy, dz));
+        }
+    }
 
-            if (player != null) {
-                player.startRiding(car, true);
-                carFuel.putIfAbsent(player.getUUID(), 100.0f);
-                player.sendSystemMessage(Component.literal("§e[Транспорт] §f" + title + " готов! Езда: §aW/A/S/D§f, Сигнал: §bПробел§f."));
-            } else {
-                Villager driver = EntityType.VILLAGER.create(world);
-                if (driver != null) {
-                    driver.moveTo(cx, cy, cz, 0, 0);
-                    driver.setCustomName(Component.literal("§fВодитель §7(Трафик)"));
-                    driver.setInvulnerable(true);
-                    world.addFreshEntity(driver);
-                    driver.startRiding(car, true);
-                }
-                npcTrafficCars.add(car);
+    private static void syncVehicleParts(ComplexVehicle cv) {
+        float rad = -cv.root.getYRot() * Mth.DEG_TO_RAD;
+        double cos = Math.cos(rad), sin = Math.sin(rad);
+        for (int i = 0; i < cv.parts.size(); i++) {
+            ArmorStand part = cv.parts.get(i);
+            if (!part.isAlive()) continue;
+            Vec3 off = cv.offsets.get(i);
+            double rx = off.x * cos - off.z * sin;
+            double rz = off.x * sin + off.z * cos;
+            part.teleportTo(cv.root.getX() + rx, cv.root.getY() + off.y, cv.root.getZ() + rz);
+            part.setYRot(cv.root.getYRot());
+        }
+    }
+
+    private static ComplexVehicle spawnComplex3DVehicle(ServerLevel world, ServerPlayer player, Vec3 pos, float yaw, int type, boolean isNpcTraffic) {
+        Boat root = EntityType.BOAT.create(world);
+        if (root == null) return null;
+        root.moveTo(pos.x, pos.y, pos.z, yaw, 0);
+        root.setInvisible(true);
+        String title = type == 2 ? "§0§lMercedes G63 AMG" : (type == 1 ? "§c§lЛада Приора" : (type == 3 ? "§b§lСкоростные Сани" : (type == 4 ? "§c§lТрамвай №7 (Едет по городу)" : (type == 5 ? "§b§lПоезд Метро" : "§a§lЭлектросамокат 3D"))));
+        root.setCustomName(Component.literal(title));
+        root.setCustomNameVisible(true);
+        root.setMaxUpStep(1.1f);
+        world.addFreshEntity(root);
+
+        ComplexVehicle cv = new ComplexVehicle(root, type, isNpcTraffic);
+        if (type == 1 || type == 2) { // Сложная 3D-машина (Create-детализация: кузов, кабина, 4 колеса, фары, стоп-сигналы)
+            Item body = type == 2 ? Items.BLACK_CONCRETE : Items.WHITE_CONCRETE;
+            Item glass = Items.BLACK_STAINED_GLASS;
+            addPart(world, cv, 0, -1.1, 0, body);
+            addPart(world, cv, 0, -1.1, 0.7, body);
+            addPart(world, cv, 0, -1.1, -0.7, body);
+            addPart(world, cv, 0, -0.5, -0.1, glass);
+            addPart(world, cv, 0, -0.5, -0.6, body);
+            addPart(world, cv, -0.65, -1.35, 0.65, Items.COAL_BLOCK);
+            addPart(world, cv, 0.65, -1.35, 0.65, Items.COAL_BLOCK);
+            addPart(world, cv, -0.65, -1.35, -0.65, Items.COAL_BLOCK);
+            addPart(world, cv, 0.65, -1.35, -0.65, Items.COAL_BLOCK);
+            addPart(world, cv, -0.45, -1.05, 1.05, Items.SEA_LANTERN);
+            addPart(world, cv, 0.45, -1.05, 1.05, Items.SEA_LANTERN);
+            addPart(world, cv, -0.45, -1.05, -1.05, Items.REDSTONE_BLOCK);
+            addPart(world, cv, 0.45, -1.05, -1.05, Items.REDSTONE_BLOCK);
+        } else if (type == 4) { // Красный 3D-Трамвай с пантографом на крыше
+            for (double z = -1.6; z <= 1.6; z += 0.8) {
+                addPart(world, cv, 0, -1.1, z, Items.RED_CONCRETE);
+                addPart(world, cv, 0, -0.4, z, Items.LIGHT_BLUE_STAINED_GLASS);
+                addPart(world, cv, 0, 0.25, z, Items.WHITE_CONCRETE);
+            }
+            addPart(world, cv, 0, 0.85, 0, Items.IRON_BARS);
+        } else if (type == 5) { // Синий Вагон Метро
+            for (double z = -1.6; z <= 1.6; z += 0.8) {
+                addPart(world, cv, 0, -1.1, z, Items.BLUE_CONCRETE);
+                addPart(world, cv, 0, -0.4, z, Items.CYAN_STAINED_GLASS);
+                addPart(world, cv, 0, 0.25, z, Items.LIGHT_GRAY_CONCRETE);
+            }
+        } else if (type == 3) { // 3D-Сани для снежного курорта
+            addPart(world, cv, -0.45, -1.3, 0, Items.IRON_BLOCK);
+            addPart(world, cv, 0.45, -1.3, 0, Items.IRON_BLOCK);
+            addPart(world, cv, 0, -1.05, 0, Items.OAK_SLAB);
+            addPart(world, cv, 0, -0.85, -0.4, Items.RED_CARPET);
+        } else { // 3D-Электросамокат
+            addPart(world, cv, 0, -1.35, 0.4, Items.COAL_BLOCK);
+            addPart(world, cv, 0, -1.35, -0.4, Items.COAL_BLOCK);
+            addPart(world, cv, 0, -1.15, 0, Items.LIME_CONCRETE);
+            addPart(world, cv, 0, -0.55, 0.4, Items.IRON_BARS);
+        }
+
+        activeVehicles.add(cv);
+        if (player != null) {
+            player.startRiding(root, true);
+            carFuel.putIfAbsent(player.getUUID(), 100.0f);
+            player.sendSystemMessage(Component.literal("§e[3D-Транспорт] §f" + title + " готов! Езда: §aW/A/S/D§f, Сигнал: §bПробел§f."));
+        } else if (isNpcTraffic) {
+            Villager driver = EntityType.VILLAGER.create(world);
+            if (driver != null) {
+                driver.moveTo(pos.x, pos.y, pos.z, 0, 0);
+                driver.setInvulnerable(true);
+                world.addFreshEntity(driver);
+                driver.startRiding(root, true);
             }
         }
+        return cv;
     }
 
     private static int giveAptKey(ServerPlayer player) {
@@ -800,6 +851,13 @@ public class CityLive implements ModInitializer {
         if (player.isCreative()) player.getInventory().add(new ItemStack(CHEAT_REMOTE));
     }
 
+    private static void buildTrafficLightPole(ServerLevel world, BlockPos pos) {
+        for (int y = 0; y < 5; y++) world.setBlockAndUpdate(pos.offset(0, y, 0), Blocks.IRON_BARS.defaultBlockState());
+        world.setBlockAndUpdate(pos.offset(0, 5, 0), Blocks.BLACK_CONCRETE.defaultBlockState());
+        world.setBlockAndUpdate(pos.offset(1, 5, 0), Blocks.BLACK_CONCRETE.defaultBlockState());
+        world.setBlockAndUpdate(pos.offset(1, 4, 0), TRAFFIC_LIGHT.defaultBlockState());
+    }
+
     private static void buildStreetLamp(ServerLevel world, BlockPos pos) {
         for (int y = 0; y < 5; y++) world.setBlockAndUpdate(pos.offset(0, y, 0), Blocks.IRON_BARS.defaultBlockState());
         world.setBlockAndUpdate(pos.offset(0, 5, 0), Blocks.BLACK_CONCRETE.defaultBlockState());
@@ -810,9 +868,9 @@ public class CityLive implements ModInitializer {
     private static void buildMegapolisAndVillage(ServerLevel world, BlockPos o) {
         doorToApt.clear();
         availableApts.clear();
-        npcTrafficCars.clear();
+        activeVehicles.clear();
 
-        // 1. Земля, широкая река, арочный мост, снежный курорт и подземная канализация (y=-5)
+        // 1. Земля, широкая река, арочный мост, снежный курорт и подземная канализация
         for (int x = 0; x < 170; x++) {
             for (int z = 0; z < 160; z++) {
                 boolean isRiver = (x >= 108 && x <= 120);
@@ -825,7 +883,7 @@ public class CityLive implements ModInitializer {
                 }
                 for (int y = 0; y < 38; y++) world.setBlockAndUpdate(o.offset(x, y, z), Blocks.AIR.defaultBlockState());
 
-                boolean roadX = (z >= 24 && z <= 30) || (z >= 62 && z <= 68) || (z >= 96 && z <= 101);
+                boolean roadX = (z >= 24 && z <= 31) || (z >= 62 && z <= 68) || (z >= 96 && z <= 101);
                 boolean roadZ = ((x >= 32 && x <= 38) || (x >= 76 && x <= 82)) && z < 102;
                 if ((roadX || roadZ) && !isRiver && !isSnowResort) {
                     world.setBlockAndUpdate(o.offset(x, -1, z), Blocks.BLACK_CONCRETE.defaultBlockState());
@@ -833,17 +891,21 @@ public class CityLive implements ModInitializer {
             }
         }
 
-        // Красивый высокий арочный мост через реку (x=107..121, z=24..30)
+        // Трамвайные пути вдоль главной улицы (z=27) и едущий 3D-Трамвай №7!
+        for (int x = 6; x <= 105; x++) world.setBlockAndUpdate(o.offset(x, -1, 27), Blocks.IRON_BLOCK.defaultBlockState());
+        spawnComplex3DVehicle(world, null, new Vec3(o.getX() + 15, o.getY() + 0.1, o.getZ() + 27.5), -90f, 4, false);
+
+        // Красивый высокий арочный мост через реку (x=107..121, z=24..31)
         for (int x = 107; x <= 121; x++) {
             int archY = (x <= 114) ? (x - 107) / 2 : (121 - x) / 2;
-            for (int z = 24; z <= 30; z++) {
+            for (int z = 24; z <= 31; z++) {
                 world.setBlockAndUpdate(o.offset(x, archY - 1, z), Blocks.STONE_BRICKS.defaultBlockState());
-                if (z == 24 || z == 30) world.setBlockAndUpdate(o.offset(x, archY, z), Blocks.IRON_BARS.defaultBlockState());
+                if (z == 24 || z == 31) world.setBlockAndUpdate(o.offset(x, archY, z), Blocks.IRON_BARS.defaultBlockState());
             }
             if (x % 4 == 0) buildStreetLamp(world, o.offset(x, archY, 24));
         }
 
-        // Подземная канализация под главной улицей (z=26..28, y=-5..-2) с люками и лестницами
+        // Подземная канализация под главной улицей (z=25..29, y=-5..-2) с люками
         for (int x = 10; x <= 107; x++) {
             for (int y = -5; y <= -2; y++) {
                 for (int z = 25; z <= 29; z++) {
@@ -859,172 +921,225 @@ public class CityLive implements ModInitializer {
         for (int y = -4; y <= -2; y++) world.setBlockAndUpdate(o.offset(20, y, 26), Blocks.LADDER.defaultBlockState());
         fillChest(world, o.offset(95, -4, 28), new ItemStack(CASH_5000, 3), new ItemStack(SPRAY_CAN, 1));
 
-        // Крутые высокие уличные фонари вдоль улиц и светофоры
+        // Светофоры со столбами на перекрёстках и высокие уличные фонари
+        buildTrafficLightPole(world, o.offset(31, 0, 23));
+        buildTrafficLightPole(world, o.offset(39, 0, 32));
+        buildTrafficLightPole(world, o.offset(75, 0, 23));
         for (int x = 8; x < 105; x += 18) {
             buildStreetLamp(world, o.offset(x, 0, 23));
             buildStreetLamp(world, o.offset(x, 0, 61));
         }
-        world.setBlockAndUpdate(o.offset(31, 0, 23), TRAFFIC_LIGHT.defaultBlockState());
-        world.setBlockAndUpdate(o.offset(39, 0, 31), TRAFFIC_LIGHT.defaultBlockState());
 
-        // Настоящее МЕТРО: 2 подземные станции (x=40 и x=130) с рельсами и поездом!
-        buildMetroStation(world, o.offset(38, 0, 48), "§bСтанция Метро «Центральная»");
-        buildMetroStation(world, o.offset(128, 0, 48), "§bСтанция Метро «Снежный Курорт»");
-        for (int x = 42; x <= 134; x++) {
-            for (int y = -5; y <= -2; y++) for (int z = 51; z <= 55; z++) {
-                boolean wall = (z == 51 || z == 55 || y == -5);
+        // Настоящее МЕТРО со спуском по лестнице под землю на y=-6 и едущим поездом!
+        buildMetroEntrance(world, o.offset(38, 0, 48), "§b§lМЕТРО «Центральная» (Спуск вниз)");
+        buildMetroEntrance(world, o.offset(128, 0, 48), "§b§lМЕТРО «Снежный Курорт» (Спуск вниз)");
+        for (int x = 38; x <= 136; x++) {
+            for (int y = -6; y <= -2; y++) for (int z = 50; z <= 56; z++) {
+                boolean wall = (z == 50 || z == 56 || y == -6);
                 world.setBlockAndUpdate(o.offset(x, y, z), wall ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.AIR.defaultBlockState());
             }
-            world.setBlockAndUpdate(o.offset(x, -4, 53), Blocks.POWERED_RAIL.defaultBlockState());
-            world.setBlockAndUpdate(o.offset(x, -5, 53), Blocks.REDSTONE_BLOCK.defaultBlockState());
+            world.setBlockAndUpdate(o.offset(x, -5, 53), Blocks.POWERED_RAIL.defaultBlockState());
+            world.setBlockAndUpdate(o.offset(x, -6, 53), Blocks.REDSTONE_BLOCK.defaultBlockState());
+            if (x % 8 == 0) world.setBlockAndUpdate(o.offset(x, -2, 51), Blocks.SEA_LANTERN.defaultBlockState());
         }
-        Minecart metroTrain = EntityType.MINECART.create(world);
-        if (metroTrain != null) {
-            metroTrain.moveTo(o.getX() + 43.5, o.getY() - 3.5, o.getZ() + 53.5, 0, 0);
-            metroTrain.setCustomName(Component.literal("§b§lВагон Метро (ПКМ - Сесть)"));
-            metroTrain.setCustomNameVisible(true);
-            world.addFreshEntity(metroTrain);
-        }
+        spawnComplex3DVehicle(world, null, new Vec3(o.getX() + 44, o.getY() - 4.8, o.getZ() + 53.5), -90f, 5, false);
 
-        // Банк с 2-блочным Банкоматом, Пятёрочка с Вендингом, Полиция, Автосалон, 2-блочная АЗС
+        // Банк, Пятёрочка, Полиция, Автосалон, АЗС — у каждого читаемая вывеска + 3D-название над крышей
         buildBox(world, o.offset(4, 0, 6), 12, 8, 12, Blocks.QUARTZ_BLOCK.defaultBlockState(), Blocks.GOLD_BLOCK.defaultBlockState(), Direction.SOUTH, null);
         for (int x = 7; x <= 12; x++) world.setBlockAndUpdate(o.offset(x, 6, 18), SIGN_BANK.defaultBlockState());
+        spawnLabel(world, o.offset(10, 9, 12), "§e§lCITY BANK (Банк)");
         world.setBlockAndUpdate(o.offset(5, 0, 18), Blocks.GREEN_CONCRETE.defaultBlockState());
         world.setBlockAndUpdate(o.offset(5, 1, 18), ATM_BLOCK.defaultBlockState());
-        spawnVillagerNPC(world, o.offset(10, 0, 9), "§eБанкир §7(ПКМ)", VillagerProfession.LIBRARIAN, true);
+        spawnVillagerNPC(world, o.offset(10, 0, 9), "§eБанкир §7(ПКМ)", VillagerProfession.LIBRARIAN, true, null);
 
         buildBox(world, o.offset(18, 0, 6), 12, 7, 12, Blocks.WHITE_CONCRETE.defaultBlockState(), Blocks.RED_CONCRETE.defaultBlockState(), Direction.SOUTH, null);
         for (int x = 20; x <= 27; x++) world.setBlockAndUpdate(o.offset(x, 5, 18), SIGN_PYATEROCHKA.defaultBlockState());
+        spawnLabel(world, o.offset(24, 8, 12), "§c§lПЯТЁРОЧКА (Продукты)");
         world.setBlockAndUpdate(o.offset(19, 0, 18), Blocks.BLUE_CONCRETE.defaultBlockState());
         world.setBlockAndUpdate(o.offset(19, 1, 18), VENDING_MACHINE.defaultBlockState());
-        spawnVillagerNPC(world, o.offset(24, 0, 10), "§aКассир Галя §7(ПКМ)", VillagerProfession.FARMER, true);
+        MerchantOffers shopOffers = new MerchantOffers();
+        shopOffers.add(new MerchantOffer(new ItemStack(CASH_5000, 1), new ItemStack(SHAWARMA, 4), 99, 1, 0.05f));
+        shopOffers.add(new MerchantOffer(new ItemStack(CASH_5000, 1), new ItemStack(CAVIAR_RED, 2), 99, 1, 0.05f));
+        shopOffers.add(new MerchantOffer(new ItemStack(CASH_5000, 1), new ItemStack(KINDER, 5), 99, 1, 0.05f));
+        shopOffers.add(new MerchantOffer(new ItemStack(CASH_5000, 1), new ItemStack(COFFEE, 5), 99, 1, 0.05f));
+        spawnVillagerNPC(world, o.offset(24, 0, 10), "§aПродавец Пятёрочки §7(ПКМ - Торговля)", VillagerProfession.FARMER, true, shopOffers);
 
         buildBox(world, o.offset(42, 0, 6), 14, 7, 12, Blocks.BLUE_TERRACOTTA.defaultBlockState(), Blocks.IRON_BLOCK.defaultBlockState(), Direction.SOUTH, null);
         for (int x = 46; x <= 51; x++) world.setBlockAndUpdate(o.offset(x, 5, 18), SIGN_POLICE.defaultBlockState());
-        spawnVillagerNPC(world, o.offset(50, 0, 10), "§9Участковый §7(ПКМ)", VillagerProfession.ARMORER, true);
+        spawnLabel(world, o.offset(49, 8, 12), "§9§lОТДЕЛ ПОЛИЦИИ МВД");
+        spawnVillagerNPC(world, o.offset(50, 0, 10), "§9Участковый §7(ПКМ)", VillagerProfession.ARMORER, true, null);
 
         buildBox(world, o.offset(59, 0, 6), 15, 7, 12, Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState(), Blocks.BLACK_CONCRETE.defaultBlockState(), Direction.SOUTH, null);
         for (int x = 63; x <= 69; x++) world.setBlockAndUpdate(o.offset(x, 5, 18), SIGN_AUTO.defaultBlockState());
-        spawnVillagerNPC(world, o.offset(66, 0, 11), "§eАвтодилер §7(ПКМ - Авто и Сани)", VillagerProfession.TOOLSMITH, true);
+        spawnLabel(world, o.offset(66, 8, 12), "§e§lАВТОСАЛОН (Лада / Гелик / Сани)");
+        spawnVillagerNPC(world, o.offset(66, 0, 11), "§eАвтодилер §7(ПКМ)", VillagerProfession.TOOLSMITH, true, null);
 
+        // Реальный ЛАРЁК 24/7 с витриной, козырьком, прилавком и торговым меню!
+        buildRealKiosk(world, o.offset(71, 0, 52));
+
+        // Живые 3D-машины с водителями на дорогах города!
+        spawnComplex3DVehicle(world, null, new Vec3(o.getX() + 14, o.getY() + 0.1, o.getZ() + 25.0), -90f, 1, true);
+        spawnComplex3DVehicle(world, null, new Vec3(o.getX() + 55, o.getY() + 0.1, o.getZ() + 29.5), -90f, 2, true);
+        // АЗС, Школа, Больница, Ратуша с колоннами, МФЦ с торговлей, ЖКХ, Оружейник с торговлей
         world.setBlockAndUpdate(o.offset(89, 0, 15), Blocks.RED_CONCRETE.defaultBlockState());
         world.setBlockAndUpdate(o.offset(89, 1, 15), GAS_PUMP.defaultBlockState());
-        spawnVillagerNPC(world, o.offset(91, 0, 13), "§aЗаправщик АЗС §7(ПКМ)", VillagerProfession.MASON, true);
+        spawnLabel(world, o.offset(89, 3, 15), "§a§lАЗС АИ-95");
+        spawnVillagerNPC(world, o.offset(91, 0, 13), "§aЗаправщик АЗС §7(ПКМ)", VillagerProfession.MASON, true, null);
 
-        // Школа, Больница, Ратуша с белыми колоннами (Паспорт!), Стеклянный МФЦ, ЖКХ
         buildBox(world, o.offset(4, 0, 34), 12, 7, 10, Blocks.LIME_TERRACOTTA.defaultBlockState(), Blocks.GREEN_CONCRETE.defaultBlockState(), Direction.NORTH, null);
         for (int x = 7; x <= 12; x++) world.setBlockAndUpdate(o.offset(x, 5, 33), SIGN_SCHOOL.defaultBlockState());
-        spawnVillagerNPC(world, o.offset(9, 0, 38), "§aУчительница §7(ПКМ)", VillagerProfession.CARTOGRAPHER, true);
+        spawnLabel(world, o.offset(10, 8, 39), "§a§lШКОЛА №1");
+        spawnVillagerNPC(world, o.offset(9, 0, 38), "§aУчительница §7(ПКМ)", VillagerProfession.CARTOGRAPHER, true, null);
 
         buildBox(world, o.offset(18, 0, 34), 12, 7, 10, Blocks.WHITE_CONCRETE.defaultBlockState(), Blocks.RED_CONCRETE.defaultBlockState(), Direction.NORTH, null);
         for (int x = 21; x <= 26; x++) world.setBlockAndUpdate(o.offset(x, 5, 33), SIGN_HOSPITAL.defaultBlockState());
-        spawnVillagerNPC(world, o.offset(24, 0, 38), "§cГлавврач Больницы §7(ПКМ)", VillagerProfession.CLERIC, true);
+        spawnLabel(world, o.offset(24, 8, 39), "§c§lГОРОДСКАЯ БОЛЬНИЦА");
+        spawnVillagerNPC(world, o.offset(24, 0, 38), "§cГлавврач Больницы §7(ПКМ)", VillagerProfession.CLERIC, true, null);
 
         buildBox(world, o.offset(42, 0, 34), 14, 9, 12, Blocks.QUARTZ_BRICKS.defaultBlockState(), Blocks.GOLD_BLOCK.defaultBlockState(), Direction.NORTH, null);
         for (int y = 0; y < 7; y++) {
             world.setBlockAndUpdate(o.offset(44, y, 33), Blocks.QUARTZ_PILLAR.defaultBlockState());
             world.setBlockAndUpdate(o.offset(53, y, 33), Blocks.QUARTZ_PILLAR.defaultBlockState());
         }
-        spawnVillagerNPC(world, o.offset(48, 0, 39), "§6Ратуша / Президент §7(ПКМ - Паспорт)", VillagerProfession.LIBRARIAN, true);
+        spawnLabel(world, o.offset(49, 10, 40), "§6§lРАТУША (Паспорт и Выборы)");
+        spawnVillagerNPC(world, o.offset(48, 0, 39), "§6Ратуша / Президент §7(ПКМ)", VillagerProfession.LIBRARIAN, true, null);
 
         buildBox(world, o.offset(58, 0, 34), 14, 7, 12, Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState(), Blocks.BLUE_CONCRETE.defaultBlockState(), Direction.NORTH, null);
-        spawnVillagerNPC(world, o.offset(64, 0, 38), "§bСотрудник МФЦ §7(ПКМ - Лицензия)", VillagerProfession.CARTOGRAPHER, true);
+        for (int x = 62; x <= 67; x++) world.setBlockAndUpdate(o.offset(x, 5, 33), SIGN_MFC.defaultBlockState());
+        spawnLabel(world, o.offset(65, 8, 40), "§b§lМФЦ ГОСУСЛУГИ");
+        MerchantOffers mfcOffers = new MerchantOffers();
+        mfcOffers.add(new MerchantOffer(new ItemStack(CASH_5000, 2), new ItemStack(GUN_LICENSE, 1), 99, 1, 0.05f));
+        mfcOffers.add(new MerchantOffer(new ItemStack(CASH_5000, 1), new ItemStack(METRO_TICKET, 10), 99, 1, 0.05f));
+        spawnVillagerNPC(world, o.offset(64, 0, 38), "§bСотрудник МФЦ §7(ПКМ - Торговля)", VillagerProfession.CARTOGRAPHER, true, mfcOffers);
 
         buildBox(world, o.offset(85, 0, 34), 10, 6, 10, Blocks.GRAY_CONCRETE.defaultBlockState(), Blocks.YELLOW_CONCRETE.defaultBlockState(), Direction.NORTH, null);
         world.setBlockAndUpdate(o.offset(89, 1, 38), JKH_SWITCH.defaultBlockState());
-        spawnVillagerNPC(world, o.offset(88, 0, 37), "§eЭлектрик ЖКХ §7(Рубильник)", VillagerProfession.WEAPONSMITH, true);
+        spawnLabel(world, o.offset(90, 7, 39), "§e§lЖКХ (Рубильник света)");
+        spawnVillagerNPC(world, o.offset(88, 0, 37), "§eЭлектрик ЖКХ §7(Рубильник)", VillagerProfession.WEAPONSMITH, true, null);
 
-        // Оружейный магазин, ПВЗ OZON, Казино, МузМаг, Кофемашина на тумбе, Ларёк
         buildBox(world, o.offset(4, 0, 48), 11, 6, 10, Blocks.BLACK_CONCRETE.defaultBlockState(), Blocks.RED_CONCRETE.defaultBlockState(), Direction.SOUTH, null);
         for (int x = 7; x <= 11; x++) world.setBlockAndUpdate(o.offset(x, 4, 58), SIGN_GUNSHOP.defaultBlockState());
-        spawnVillagerNPC(world, o.offset(9, 0, 52), "§cОружейник §7(ПКМ - Арсенал)", VillagerProfession.WEAPONSMITH, true);
+        spawnLabel(world, o.offset(9, 7, 53), "§c§lОРУЖЕЙНАЯ «АРСЕНАЛ»");
+        MerchantOffers gunOffers = new MerchantOffers();
+        gunOffers.add(new MerchantOffer(new ItemStack(CASH_5000, 5), new ItemStack(GUN_LICENSE, 1), new ItemStack(PISTOL, 1), 99, 1, 0.05f));
+        spawnVillagerNPC(world, o.offset(9, 0, 52), "§cОружейник §7(ПКМ - Торговля)", VillagerProfession.WEAPONSMITH, true, gunOffers);
 
         buildBox(world, o.offset(18, 0, 48), 11, 6, 10, Blocks.BLUE_CONCRETE.defaultBlockState(), Blocks.MAGENTA_CONCRETE.defaultBlockState(), Direction.SOUTH, null);
         for (int x = 21; x <= 25; x++) world.setBlockAndUpdate(o.offset(x, 4, 58), SIGN_OZON.defaultBlockState());
-        spawnVillagerNPC(world, o.offset(23, 0, 52), "§9ПВЗ OZON §7(ПКМ)", VillagerProfession.LEATHERWORKER, true);
+        spawnLabel(world, o.offset(23, 7, 53), "§9§lПВЗ OZON (Выдача заказов)");
+        spawnVillagerNPC(world, o.offset(23, 0, 52), "§9ПВЗ OZON §7(ПКМ)", VillagerProfession.LEATHERWORKER, true, null);
 
-        world.setBlockAndUpdate(o.offset(72, 0, 55), Blocks.SMOOTH_QUARTZ.defaultBlockState());
-        world.setBlockAndUpdate(o.offset(72, 1, 55), COFFEE_MACHINE.defaultBlockState());
-        spawnVillagerNPC(world, o.offset(74, 0, 55), "§6Ларёк 24/7 §7(ПКМ - Сигареты/Вейп)", VillagerProfession.BUTCHER, true);
-        spawnVillagerNPC(world, o.offset(60, 0, 55), "§dМеломан §7(ПКМ - Пластинка)", VillagerProfession.SHEPHERD, true);
-
-        // Огромный Снежный курорт за рекой (x=125..165) с высокой снежной горой, ёлками и трамплином
+        // Огромный Снежный курорт за рекой (x=125..165)
         for (int y = 0; y < 12; y++) {
             for (int z = 8; z <= 28; z++) {
-                for (int dx = 0; dx < 16 - y; dx++) {
-                    world.setBlockAndUpdate(o.offset(145 + dx, y, z), Blocks.SNOW_BLOCK.defaultBlockState());
-                }
+                for (int dx = 0; dx < 16 - y; dx++) world.setBlockAndUpdate(o.offset(145 + dx, y, z), Blocks.SNOW_BLOCK.defaultBlockState());
             }
         }
-        for (int t = 0; t < 5; t++) {
-            int tx = 128 + t * 7, tz = 34 + (t % 2) * 8;
-            for (int y = 0; y < 5; y++) world.setBlockAndUpdate(o.offset(tx, y, tz), Blocks.SPRUCE_LOG.defaultBlockState());
-            for (int y = 2; y <= 5; y++) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) world.setBlockAndUpdate(o.offset(tx + dx, y, tz + dz), Blocks.SPRUCE_LEAVES.defaultBlockState());
-        }
-        spawnVillagerNPC(world, o.offset(138, 0, 18), "§bИнструктор Курорта §7(Гора для Саней)", VillagerProfession.FLETCHER, true);
+        spawnLabel(world, o.offset(145, 13, 18), "§b§lСНЕЖНЫЙ КУРОРТ (Гора для Саней)");
+        spawnVillagerNPC(world, o.offset(138, 0, 18), "§bИнструктор Курорта §7(ПКМ)", VillagerProfession.FLETCHER, true, null);
+        // Настоящие 5-этажные Брежневки с балконами, козырьками подъездов, граффити и квартирами
+        buildBrezhnevkaHouse(world, o.offset(4, 0, 72), 5, 100, Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState(), false);
+        buildBrezhnevkaHouse(world, o.offset(34, 0, 72), 8, 200, Blocks.BRICKS.defaultBlockState(), true);
+        buildBrezhnevkaHouse(world, o.offset(64, 0, 72), 5, 300, Blocks.WHITE_CONCRETE.defaultBlockState(), false);
 
-        // Живые машины с водителями на дорогах города!
-        for (int c = 0; c < 3; c++) {
-            Boat trafficCar = EntityType.BOAT.create(world);
-            if (trafficCar != null) {
-                trafficCar.moveTo(o.getX() + 12 + c * 30, o.getY() + 0.2, o.getZ() + 27.5, -90f, 0f);
-                trafficCar.setCustomName(Component.literal(c % 2 == 0 ? "§fТакси Города" : "§eСедан Трафика"));
-                trafficCar.setCustomNameVisible(true);
-                world.addFreshEntity(trafficCar);
-                Villager driver = EntityType.VILLAGER.create(world);
-                if (driver != null) {
-                    driver.moveTo(trafficCar.getX(), trafficCar.getY(), trafficCar.getZ(), 0, 0);
-                    driver.setInvulnerable(true);
-                    world.addFreshEntity(driver);
-                    driver.startRiding(trafficCar, true);
-                }
-                npcTrafficCars.add(trafficCar);
-            }
-        }
-
-        // Красивые жилые дома с балконами, клумбами, граффити и квартирами №101..№382
-        buildBigApartmentHouse(world, o.offset(4, 0, 72), 2, 100, Blocks.STRIPPED_OAK_WOOD.defaultBlockState(), false);
-        buildBigApartmentHouse(world, o.offset(34, 0, 72), 8, 200, Blocks.BRICKS.defaultBlockState(), true);
-        buildBigApartmentHouse(world, o.offset(64, 0, 72), 8, 300, Blocks.WHITE_CONCRETE.defaultBlockState(), true);
-
-        // Настоящие Жители-горожане, Бабки, Деды и Дети на улицах (никаких зомби!)
+        // Настоящие Жители-горожане, Бабки, Деды и Дети на улицах
         String[] randomNames = {"Артём", "Максим", "Анна", "Вика", "Дмитрий", "Ольга"};
         VillagerProfession[] profs = {VillagerProfession.NITWIT, VillagerProfession.FARMER, VillagerProfession.LIBRARIAN, VillagerProfession.CLERIC, VillagerProfession.MASON, VillagerProfession.SHEPHERD};
         for (int i = 0; i < 6; i++) {
-            spawnVillagerNPC(world, o.offset(10 + i * 14, 0, 22), "§fЖитель " + randomNames[i] + " §7(ПКМ)", profs[i], false);
+            spawnVillagerNPC(world, o.offset(10 + i * 14, 0, 22), "§fЖитель " + randomNames[i] + " §7(ПКМ)", profs[i], false, null);
         }
-        spawnVillagerNPC(world, o.offset(16, 0, 60), "§dБаба Люда §7(ПКМ)", VillagerProfession.CLERIC, false);
-        spawnVillagerNPC(world, o.offset(45, 0, 60), "§7Дед Петрович §7(ПКМ)", VillagerProfession.FISHERMAN, false);
-        spawnVillagerNPC(world, o.offset(70, 0, 60), "§bВовочка §7(ПКМ)", VillagerProfession.NITWIT, false);
+        spawnVillagerNPC(world, o.offset(16, 0, 60), "§dБаба Люда §7(ПКМ)", VillagerProfession.CLERIC, false, null);
+        spawnVillagerNPC(world, o.offset(45, 0, 60), "§7Дед Петрович §7(ПКМ)", VillagerProfession.FISHERMAN, false, null);
+        spawnVillagerNPC(world, o.offset(70, 0, 60), "§bВовочка §7(ПКМ)", VillagerProfession.NITWIT, false, null);
     }
 
-    private static void buildMetroStation(ServerLevel world, BlockPos pos, String title) {
-        buildBox(world, pos, 9, 5, 9, Blocks.BLUE_CONCRETE.defaultBlockState(), Blocks.QUARTZ_SLAB.defaultBlockState(), Direction.SOUTH, null);
-        for (int x = 2; x <= 6; x++) world.setBlockAndUpdate(pos.offset(x, 3, 9), SIGN_METRO.defaultBlockState());
-        world.setBlockAndUpdate(pos.offset(4, 0, 5), METRO_TURNSTILE.defaultBlockState());
-        spawnVillagerNPC(world, pos.offset(2, 0, 6), "§bКассир Метро §7(ПКМ - Жетон 100₽)", VillagerProfession.CARTOGRAPHER, true);
-        spawnLabel(world, pos.offset(4, 4, 9), title);
+    private static void buildRealKiosk(ServerLevel world, BlockPos pos) {
+        // Реальный уличный ларёк 5x4x5 с козырьком, витриной из стекла, вывеской и торговым меню!
+        for (int x = 0; x < 5; x++) {
+            for (int y = 0; y < 4; y++) {
+                for (int z = 0; z < 5; z++) {
+                    boolean edge = (x == 0 || x == 4 || z == 0 || z == 4);
+                    if (y == 3) world.setBlockAndUpdate(pos.offset(x, y, z), Blocks.ORANGE_CONCRETE.defaultBlockState());
+                    else if (edge) {
+                        if (z == 4 && y == 1 && x >= 1 && x <= 3) world.setBlockAndUpdate(pos.offset(x, y, z), Blocks.GLASS_PANE.defaultBlockState());
+                        else world.setBlockAndUpdate(pos.offset(x, y, z), Blocks.YELLOW_TERRACOTTA.defaultBlockState());
+                    }
+                }
+            }
+        }
+        for (int x = -1; x <= 5; x++) world.setBlockAndUpdate(pos.offset(x, 3, 5), Blocks.RED_CARPET.defaultBlockState());
+        for (int x = 1; x <= 3; x++) world.setBlockAndUpdate(pos.offset(x, 3, 4), SIGN_KIOSK.defaultBlockState());
+        spawnLabel(world, pos.offset(2, 5, 2), "§6§lЛАРЁК 24/7 (Табак / Вейп / Музыка)");
+        MerchantOffers kioskOffers = new MerchantOffers();
+        kioskOffers.add(new MerchantOffer(new ItemStack(CASH_5000, 1), new ItemStack(CIGARETTE, 10), 99, 1, 0.05f));
+        kioskOffers.add(new MerchantOffer(new ItemStack(CASH_5000, 1), new ItemStack(VAPE, 1), 99, 1, 0.05f));
+        kioskOffers.add(new MerchantOffer(new ItemStack(CASH_5000, 1), new ItemStack(MUSIC_PLAYER, 1), 99, 1, 0.05f));
+        kioskOffers.add(new MerchantOffer(new ItemStack(CASH_5000, 1), new ItemStack(CUSTOM_DISC, 1), 99, 1, 0.05f));
+        spawnVillagerNPC(world, pos.offset(2, 0, 2), "§6Продавец Ларька §7(ПКМ - Торговля)", VillagerProfession.BUTCHER, true, kioskOffers);
     }
 
-    private static void buildBigApartmentHouse(ServerLevel world, BlockPos pos, int floors, int baseNum, BlockState wall, boolean hasLift) {
+    private static void buildMetroEntrance(ServerLevel world, BlockPos pos, String title) {
+        // Стеклянный павильон с буквой М и реальной лестницей вниз на глубину -6 блоков!
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 9; z++) {
+            if (x == 0 || x == 6 || z == 0) {
+                for (int y = 0; y < 4; y++) world.setBlockAndUpdate(pos.offset(x, y, z), Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState());
+            }
+            world.setBlockAndUpdate(pos.offset(x, 4, z), Blocks.BLUE_CONCRETE.defaultBlockState());
+        }
+        world.setBlockAndUpdate(pos.offset(3, 4, 8), SIGN_METRO.defaultBlockState());
+        spawnLabel(world, pos.offset(3, 6, 4), title);
+        for (int step = 0; step < 6; step++) {
+            for (int x = 2; x <= 4; x++) {
+                for (int clearY = -step; clearY <= 2; clearY++) world.setBlockAndUpdate(pos.offset(x, clearY, 2 + step), Blocks.AIR.defaultBlockState());
+                world.setBlockAndUpdate(pos.offset(x, -step - 1, 2 + step), Blocks.QUARTZ_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH));
+            }
+        }
+        world.setBlockAndUpdate(pos.offset(3, -5, 7), METRO_TURNSTILE.defaultBlockState());
+        MerchantOffers metroOffers = new MerchantOffers();
+        metroOffers.add(new MerchantOffer(new ItemStack(CASH_5000, 1), new ItemStack(METRO_TICKET, 16), 99, 1, 0.05f));
+        spawnVillagerNPC(world, pos.offset(1, -5, 7), "§bКассир Метро §7(ПКМ - Жетоны)", VillagerProfession.CARTOGRAPHER, true, metroOffers);
+    }
+    private static void buildBrezhnevkaHouse(ServerLevel world, BlockPos pos, int floors, int baseNum, BlockState wall, boolean hasLift) {
         int w = 23, d = 14, h = floors * 4 + 1;
         buildBox(world, pos, w, h, d, wall, Blocks.STONE_BRICK_SLAB.defaultBlockState(), Direction.NORTH, null);
+        // Бетонный козырёк над подъездом, домофон, огнетушитель и граффити
+        for (int kx = 9; kx <= 13; kx++) {
+            world.setBlockAndUpdate(pos.offset(kx, 3, -1), Blocks.STONE_BRICK_SLAB.defaultBlockState());
+            world.setBlockAndUpdate(pos.offset(kx, 3, -2), Blocks.STONE_BRICK_SLAB.defaultBlockState());
+        }
         world.setBlockAndUpdate(pos.offset(w / 2 - 1, 1, -1), INTERCOM.defaultBlockState());
         world.setBlockAndUpdate(pos.offset(w / 2 + 1, 0, 1), EXTINGUISHER.defaultBlockState());
-        // Граффити на торце дома и уютные клумбы у подъезда
         world.setBlockAndUpdate(pos.offset(0, 1, 5), GRAFFITI_WALL.defaultBlockState());
         world.setBlockAndUpdate(pos.offset(0, 2, 5), GRAFFITI_WALL.defaultBlockState());
-        world.setBlockAndUpdate(pos.offset(8, 0, -1), Blocks.FLOWERING_AZALEA_LEAVES.defaultBlockState());
-        world.setBlockAndUpdate(pos.offset(14, 0, -1), Blocks.FLOWERING_AZALEA_LEAVES.defaultBlockState());
 
         for (int f = 0; f < floors; f++) {
             int fy = f * 4;
+            // Межэтажный панельный шов брежневки снаружи
+            for (int x = 0; x < w; x++) {
+                world.setBlockAndUpdate(pos.offset(x, fy + 3, 0), Blocks.STONE_BRICKS.defaultBlockState());
+                world.setBlockAndUpdate(pos.offset(x, fy + 3, d - 1), Blocks.STONE_BRICKS.defaultBlockState());
+            }
             if (f > 0) {
                 for (int x = 1; x < w - 1; x++) for (int z = 1; z < d - 1; z++) world.setBlockAndUpdate(pos.offset(x, fy - 1, z), Blocks.BIRCH_PLANKS.defaultBlockState());
-                // Уютные балконы на каждом этаже
-                for (int bx = 3; bx <= 6; bx++) {
-                    world.setBlockAndUpdate(pos.offset(bx, fy - 1, -1), Blocks.QUARTZ_SLAB.defaultBlockState());
-                    world.setBlockAndUpdate(pos.offset(bx, fy, -1), Blocks.GLASS_PANE.defaultBlockState());
+                // Настоящие выносные балконы (левый и правый) с полом, боковыми стенками, перилами и выходом!
+                int[] balcStarts = {2, 16};
+                for (int startX : balcStarts) {
+                    world.setBlockAndUpdate(pos.offset(startX + 2, fy, 0), Blocks.AIR.defaultBlockState());
+                    world.setBlockAndUpdate(pos.offset(startX + 2, fy + 1, 0), Blocks.AIR.defaultBlockState());
+                    for (int bx = startX; bx < startX + 5; bx++) {
+                        world.setBlockAndUpdate(pos.offset(bx, fy - 1, -1), Blocks.STONE_BRICKS.defaultBlockState());
+                        world.setBlockAndUpdate(pos.offset(bx, fy - 1, -2), Blocks.STONE_BRICKS.defaultBlockState());
+                        world.setBlockAndUpdate(pos.offset(bx, fy, -2), Blocks.IRON_BARS.defaultBlockState());
+                    }
+                    world.setBlockAndUpdate(pos.offset(startX, fy, -1), Blocks.WHITE_CONCRETE.defaultBlockState());
+                    world.setBlockAndUpdate(pos.offset(startX + 4, fy, -1), Blocks.WHITE_CONCRETE.defaultBlockState());
+                }
+            }
+            // Подъездная лестница между этажами
+            if (f < floors - 1) {
+                for (int s = 0; s < 4; s++) {
+                    world.setBlockAndUpdate(pos.offset(11, fy + s, 5 + s), Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH));
+                    world.setBlockAndUpdate(pos.offset(11, fy + 3, 5 + s), Blocks.AIR.defaultBlockState());
                 }
             }
             for (int z = 1; z < d - 1; z++) {
@@ -1044,13 +1159,11 @@ public class CityLive implements ModInitializer {
             spawnLabel(world, pos.offset(13, fy + 2, 4), "§e§lКв. №" + aptRight);
 
             world.setBlockAndUpdate(pos.offset(2, fy, 2), Blocks.BOOKSHELF.defaultBlockState());
-            world.setBlockAndUpdate(pos.offset(4, fy, 4), Blocks.ACACIA_STAIRS.defaultBlockState());
             world.setBlockAndUpdate(pos.offset(5, fy + 2, 6), Blocks.LANTERN.defaultBlockState());
             placeBed(world, pos.offset(2, fy, 9));
             fillChest(world, pos.offset(7, fy, 11), new ItemStack(Items.IRON_INGOT, 3), new ItemStack(CASH_5000, 1));
 
             world.setBlockAndUpdate(pos.offset(20, fy, 2), Blocks.BOOKSHELF.defaultBlockState());
-            world.setBlockAndUpdate(pos.offset(18, fy, 4), Blocks.ACACIA_STAIRS.defaultBlockState());
             world.setBlockAndUpdate(pos.offset(17, fy + 2, 6), Blocks.LANTERN.defaultBlockState());
             placeBed(world, pos.offset(19, fy, 9));
             fillChest(world, pos.offset(15, fy, 11), new ItemStack(Items.GOLD_INGOT, 3), new ItemStack(CASH_5000, 1));
@@ -1122,7 +1235,7 @@ public class CityLive implements ModInitializer {
         }
     }
 
-    private static void spawnVillagerNPC(ServerLevel world, BlockPos pos, String name, VillagerProfession prof, boolean stationary) {
+    private static void spawnVillagerNPC(ServerLevel world, BlockPos pos, String name, VillagerProfession prof, boolean stationary, MerchantOffers offers) {
         Villager npc = EntityType.VILLAGER.create(world);
         if (npc != null) {
             npc.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
@@ -1131,6 +1244,7 @@ public class CityLive implements ModInitializer {
             npc.setCustomNameVisible(true);
             npc.setNoAi(stationary);
             npc.setInvulnerable(true);
+            if (offers != null) npc.setOffers(offers);
             world.addFreshEntity(npc);
         }
     }
