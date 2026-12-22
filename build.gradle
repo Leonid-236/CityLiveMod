@@ -1,3 +1,6 @@
+import java.awt.Color
+import java.awt.Font
+import java.awt.Graphics2D
 import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 
@@ -42,19 +45,9 @@ jar {
 	}
 }
 
-publishing {
-	publications {
-		create("mavenJava", MavenPublication) {
-			from components.java
-		}
-	}
-	repositories {
-	}
-}
-
 tasks.register('generateAssets') {
+    outputs.upToDateWhen { false }
     def base = file("src/main/resources/assets/citylive")
-    outputs.dir(base)
 
     doLast {
         def itemTexDir = new File(base, "textures/item")
@@ -63,176 +56,108 @@ tasks.register('generateAssets') {
         def blockModDir = new File(base, "models/block")
         def stateDir = new File(base, "blockstates")
         def langDir = new File(base, "lang")
-        def soundsDir = new File(base, "sounds/records")
-        [itemTexDir, blockTexDir, itemModDir, blockModDir, stateDir, langDir, soundsDir].each { it.mkdirs() }
+        [itemTexDir, blockTexDir, itemModDir, blockModDir, stateDir, langDir].each { it.mkdirs() }
 
-        def drawPixels = { File outFile, List<String> rows, Map<String, Integer> palette ->
-            def img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
-            for (int y = 0; y < 16; y++) {
-                String row = rows[y]
-                for (int x = 0; x < 16; x++) {
-                    String ch = row.substring(x, x + 1)
-                    int argb = palette.containsKey(ch) ? (int) palette[ch] : 0x00000000
-                    img.setRGB(x, y, argb)
-                }
-            }
-            ImageIO.write(img, "png", outFile)
+        def makeItemTex = { String name, int bgHex, int fgHex, String badge ->
+            BufferedImage img = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB)
+            Graphics2D g = img.createGraphics()
+            g.setColor(new Color(bgHex, true))
+            g.fillRoundRect(4, 4, 24, 24, 6, 6)
+            g.setColor(new Color(0xFF0F172A, true))
+            g.drawRoundRect(4, 4, 24, 24, 6, 6)
+            g.setColor(new Color(fgHex, true))
+            g.setFont(new Font("SansSerif", Font.BOLD, 10))
+            g.drawString(badge, 7, 20)
+            g.dispose()
+            ImageIO.write(img, "png", new File(itemTexDir, "${name}.png"))
+            new File(itemModDir, "${name}.json").text = '{"parent":"item/generated","textures":{"layer0":"citylive:item/' + name + '"}}'
         }
-        def uniqueBlocks = [
-            "sewer_hatch": [
-                "OOOOOOOOOOOOOOOO",
-                "OGGGGGGGGGGGGGGO",
-                "OGOOOOOOOOOOOOGO",
-                "OGOGGGGGGGGGGO GO".replace(" ", ""),
-                "OGOGOOOOOOOOOGGO",
-                "OGOGOGGGGGGGOGGO",
-                "OGOGOGOOOOOGOGGO",
-                "OGOGOGOGGGOGOGGO",
-                "OGOGOGOGGGOGOGGO",
-                "OGOGOGOOOOOGOGGO",
-                "OGOGOGGGGGGGOGGO",
-                "OGOGOOOOOOOOOGGO",
-                "OGOGGGGGGGGGGO GO".replace(" ", ""),
-                "OGOOOOOOOOOOOOGO",
-                "OGGGGGGGGGGGGGGO",
-                "OOOOOOOOOOOOOOOO"
-            ],
-            "graffiti_wall": [
-                "WWWWWWWWWWWWWWWW",
-                "WRRRRWWWWBBBBWWW",
-                "WRWWWRWWBWWWWBWW",
-                "WRRRRWWWBWWWWBWW",
-                "WRWWRWWWBWWWWBWW",
-                "WRWWWRWWWBBBBWWW",
-                "WWWWWWWWWWWWWWWW",
-                "WWYYYYWWWWGGGGWW",
-                "WYWWWWYWWGWWWWWW",
-                "WYWWWWYWWGWWGGGW",
-                "WYWWWWYWWGWWWWGW",
-                "WWYYYYWWWWGGGGWW",
-                "WWWWWWWWWWWWWWWW",
-                "WPPPPPPPPPPPPPPW",
-                "WWWWWWWWWWWWWWWW",
-                "WWWWWWWWWWWWWWWW"
-            ],
-            "metro_turnstile": [
-                "BBBBBBBBBBBBBBBB",
-                "BWWWWWWWWWWWWWWB",
-                "BWGGGGGGGGGGGGWB",
-                "BWGWWWWWWWWWWGWB",
-                "BWGGGGGGGGGGGGWB",
-                "BWWWWWWWWWWWWWWB",
-                "BBBBBBBBBBBBBBBB",
-                "BBBBBRRRRRRBBBBB",
-                "BBBBBRRRRRRBBBBB",
-                "BBBBBBBBBBBBBBBB",
-                "BBBBBBBBBBBBBBBB",
-                "BBBBBBBBBBBBBBBB",
-                "BBBBBBBBBBBBBBBB",
-                "BBBBBBBBBBBBBBBB",
-                "BBBBBBBBBBBBBBBB",
-                "BBBBBBBBBBBBBBBB"
-            ],
-            "traffic_light": [
-                "OOOOOOOOOOOOOOOO",
-                "OOOOOORRRROOOOOO",
-                "OOOOOORRRROOOOOO",
-                "OOOOOORRRROOOOOO",
-                "OOOOOOOOOOOOOOOO",
-                "OOOOOOYYYYOOOOOO",
-                "OOOOOOYYYYOOOOOO",
-                "OOOOOOYYYYOOOOOO",
-                "OOOOOOOOOOOOOOOO",
-                "OOOOOOGGGGOOOOOO",
-                "OOOOOOGGGGOOOOOO",
-                "OOOOOOGGGGOOOOOO",
-                "OOOOOOOOOOOOOOOO",
-                "OOOOOOOOOOOOOOOO",
-                "OOOOOOOOOOOOOOOO",
-                "OOOOOOOOOOOOOOOO"
-            ],
-            "vending_machine": [
-                "BBBBBBBBBBBBBBBB",
-                "BWWWWWWWWWWWWWWB",
-                "BWRRWWGGWWYYWWWB",
-                "BWRRWWGGWWYYWWWB",
-                "BWWWWWWWWWWWWWWB",
-                "BWPPWWBBWWRRWWWB",
-                "BWPPWWBBWWRRWWWB",
-                "BWWWWWWWWWWWWWWB",
-                "BWGGWWYYWWPPWWWB",
-                "BWWWWWWWWWWWWWWB",
-                "BBBBBBBBBBBBBBBB",
-                "BBBOOOOOOOOOOBBB",
-                "BBBOOOOOOOOOOBBB",
-                "BBBBBBBBBBBBBBBB",
-                "BBBBBBBBBBBBBBBB",
-                "BBBBBBBBBBBBBBBB"
-            ]
+        def itemsMap = [
+            "smartphone":      [0xFF1E293B, 0xFF38BDF8, "OS9"],
+            "passport":        [0xFF991B1B, 0xFFFACC15, "РФ"],
+            "cheat_remote":    [0xFF450A0A, 0xFFEF4444, "ADM"],
+            "spray_can":       [0xFF2563EB, 0xFFFACC15, "ART"],
+            "sled":            [0xFF0284C7, 0xFFFFFFFF, "САН"],
+            "custom_disc":     [0xFF7E22CE, 0xFFF472B6, "CD"],
+            "metro_ticket":    [0xFF06B6D4, 0xFF0F172A, "М"],
+            "bank_card":       [0xFF059669, 0xFFFFFFFF, "МИР"],
+            "cash_5000":       [0xFFEA580C, 0xFFFFFFFF, "5К₽"],
+            "house_keys":      [0xFFD97706, 0xFFFEF08A, "КВ"],
+            "gun_license":     [0xFF1D4ED8, 0xFFFFFFFF, "ЛИЦ"],
+            "pistol":          [0xFF334155, 0xFF94A3B8, "ПМ"],
+            "cigarette":       [0xFFF59E0B, 0xFFFFFFFF, "СИГ"],
+            "vape":            [0xFF4F46E5, 0xFF38BDF8, "HQD"],
+            "coffee":          [0xFF78350F, 0xFFFDE68A, "КОФ"],
+            "caviar_red":      [0xFFDC2626, 0xFFFACC15, "ИКР"],
+            "caviar_black":    [0xFF18181B, 0xFFE2E8F0, "ЧЕР"],
+            "kinder":          [0xFFF97316, 0xFFFFFFFF, "КНД"],
+            "music_player":    [0xFF0369A1, 0xFF7DD3FC, "MP3"],
+            "escooter":        [0xFF16A34A, 0xFFFFFFFF, "САМ"],
+            "shawarma":        [0xFFB45309, 0xFFFEF08A, "ШАУ"],
+            "car_key_lada":    [0xFFB91C1C, 0xFFFFFFFF, "ВАЗ"],
+            "car_key_gelik":   [0xFF0F172A, 0xFFFACC15, "G63"],
+            "fuel_canister":   [0xFFDC2626, 0xFFFFFFFF, "АИ95"],
+            "ozon_box":        [0xFF1D4ED8, 0xFFEC4899, "OZN"]
         ]
+        itemsMap.each { name, cfg -> makeItemTex(name, cfg[0], cfg[1], cfg[2]) }
 
-        def blockPalette = [
-            "O": 0xFF1E293B, "G": 0xFF22C55E, "W": 0xFFF8FAFC, "R": 0xFFEF4444,
-            "B": 0xFF2563EB, "Y": 0xFFFACC15, "P": 0xFFEC4899
-        ]
-
-        uniqueBlocks.each { bname, rows ->
-            drawPixels(new File(blockTexDir, "${bname}.png"), rows, blockPalette)
+        def makeBlockTex = { String bname, int bgHex, int borderHex, int textHex, String label ->
+            BufferedImage img = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB)
+            Graphics2D g = img.createGraphics()
+            g.setColor(new Color(bgHex, true))
+            g.fillRect(0, 0, 32, 32)
+            g.setColor(new Color(borderHex, true))
+            g.drawRect(1, 1, 29, 29)
+            g.drawRect(2, 2, 27, 27)
+            g.setColor(new Color(textHex, true))
+            g.setFont(new Font("SansSerif", Font.BOLD, label.length() > 3 ? 8 : 11))
+            g.drawString(label, label.length() > 3 ? 3 : 6, 20)
+            g.dispose()
+            ImageIO.write(img, "png", new File(blockTexDir, "${bname}.png"))
             new File(blockModDir, "${bname}.json").text = '{"parent":"minecraft:block/cube_all","textures":{"all":"citylive:block/' + bname + '"}}'
             new File(stateDir, "${bname}.json").text = '{"variants":{"":{"model":"citylive:block/' + bname + '"}}}'
             new File(itemModDir, "${bname}.json").text = '{"parent":"citylive:block/' + bname + '"}'
         }
 
-        def otherBlocks = [
-            "atm":              ["O": 0xFF1E293B, "B": 0xFF10B981, "G": 0xFFECFEFF],
-            "elevator_panel":   ["O": 0xFF475569, "B": 0xFF0F172A, "G": 0xFF38BDF8],
-            "jkh_switch":       ["O": 0xFF64748B, "B": 0xFFFACC15, "G": 0xFFDC2626],
-            "extinguisher":     ["O": 0xFFDC2626, "B": 0xFFFFFFFF, "G": 0xFF0F172A],
-            "coffee_machine":   ["O": 0xFF18181B, "B": 0xFF78350F, "G": 0xFFFDE68A],
-            "intercom":         ["O": 0xFF334155, "B": 0xFF94A3B8, "G": 0xFF22C55E],
-            "gas_pump":         ["O": 0xFFDC2626, "B": 0xFFF8FAFC, "G": 0xFF16A34A],
-            "sign_pyaterochka": ["O": 0xFFDC2626, "B": 0xFFFFFFFF, "G": 0xFF16A34A],
-            "sign_bank":        ["O": 0xFF1E3A8A, "B": 0xFFFACC15, "G": 0xFFFFFFFF],
-            "sign_police":      ["O": 0xFF0F172A, "B": 0xFF2563EB, "G": 0xFFDC2626],
-            "sign_auto":        ["O": 0xFF0F172A, "B": 0xFFFACC15, "G": 0xFFFFFFFF],
-            "sign_food":        ["O": 0xFFEA580C, "B": 0xFFFACC15, "G": 0xFF22C55E],
-            "sign_school":      ["O": 0xFF15803D, "B": 0xFFFFFFFF, "G": 0xFFFACC15],
-            "sign_hospital":    ["O": 0xFFFFFFFF, "B": 0xFFDC2626, "G": 0xFF38BDF8],
-            "sign_gunshop":     ["O": 0xFF18181B, "B": 0xFFDC2626, "G": 0xFFFACC15],
-            "sign_ozon":        ["O": 0xFF1D4ED8, "B": 0xFFEC4899, "G": 0xFFFFFFFF],
-            "sign_metro":       ["O": 0xFF1E3A8A, "B": 0xFFDC2626, "G": 0xFFFFFFFF]
+        def funcBlocks = [
+            "sewer_hatch":     [0xFF334155, 0xFF0F172A, 0xFF94A3B8, "ЛЮК"],
+            "graffiti_wall":   [0xFFF8FAFC, 0xFFEC4899, 0xFF2563EB, "ART!"],
+            "metro_turnstile": [0xFF1E3A8A, 0xFF38BDF8, 0xFF22C55E, "ВХОД"],
+            "atm":             [0xFF064E3B, 0xFF10B981, 0xFFFFFFFF, "БАНК"],
+            "elevator_panel":  [0xFF1E293B, 0xFF38BDF8, 0xFFFACC15, "ЛИФТ"],
+            "traffic_light":   [0xFF0F172A, 0xFFFACC15, 0xFFEF4444, "● ● ●"],
+            "jkh_switch":      [0xFF475569, 0xFFFACC15, 0xFFEF4444, "220V"],
+            "extinguisher":    [0xFFDC2626, 0xFFFFFFFF, 0xFFFFFFFF, "01"],
+            "vending_machine": [0xFF1D4ED8, 0xFF93C5FD, 0xFFFACC15, "ЕДА"],
+            "coffee_machine":  [0xFF27272A, 0xFFD97706, 0xFFFDE68A, "КОФЕ"],
+            "intercom":        [0xFF334155, 0xFF94A3B8, 0xFF22C55E, "1-99"],
+            "gas_pump":        [0xFFB91C1C, 0xFFFFFFFF, 0xFFFACC15, "АЗС"]
         ]
+        funcBlocks.each { bname, cfg -> makeBlockTex(bname, cfg[0], cfg[1], cfg[2], cfg[3]) }
 
-        otherBlocks.each { bname, pal ->
-            drawPixels(new File(blockTexDir, "${bname}.png"), [
-                "OOOOOOOOOOOOOOOO",
-                "OBBBBBBBBBBBBBBO",
-                "OBGGGGGGGGGGGGBO",
-                "OBGGBBBBBBBBGGBO",
-                "OBGGGGGGGGGGGGBO",
-                "OBBBBBBBBBBBBBBO",
-                "OBGGGGGGGGGGGGBO",
-                "OBGGBBBBBBBBGGBO",
-                "OBGGGGGGGGGGGGBO",
-                "OBBBBBBBBBBBBBBO",
-                "OOOOOOOOOOOOOOOO",
-                "OOOOOOOOOOOOOOOO",
-                "OOOOOOOOOOOOOOOO",
-                "OOOOOOOOOOOOOOOO",
-                "OOOOOOOOOOOOOOOO",
-                "OOOOOOOOOOOOOOOO"
-            ], pal)
-            new File(blockModDir, "${bname}.json").text = '{"parent":"minecraft:block/cube_all","textures":{"all":"citylive:block/' + bname + '"}}'
-            new File(stateDir, "${bname}.json").text = '{"variants":{"":{"model":"citylive:block/' + bname + '"}}}'
-            new File(itemModDir, "${bname}.json").text = '{"parent":"citylive:block/' + bname + '"}'
-        }
+        def signBlocks = [
+            "sign_pyaterochka": [0xFFDC2626, 0xFFFFFFFF, 0xFFFFFFFF, "5-КА"],
+            "sign_bank":        [0xFF1E3A8A, 0xFFFACC15, 0xFFFACC15, "БАНК"],
+            "sign_police":      [0xFF1E40AF, 0xFFEF4444, 0xFFFFFFFF, "МВД"],
+            "sign_auto":        [0xFF0F172A, 0xFFFACC15, 0xFFFACC15, "АВТО"],
+            "sign_food":        [0xFFEA580C, 0xFFFACC15, 0xFFFFFFFF, "ШАУР"],
+            "sign_school":      [0xFF15803D, 0xFFFFFFFF, 0xFFFFFFFF, "ШКОЛ"],
+            "sign_hospital":    [0xFFFFFFFF, 0xFFDC2626, 0xFFDC2626, "+МЕД"],
+            "sign_gunshop":     [0xFF18181B, 0xFFDC2626, 0xFFEF4444, "ОРУЖ"],
+            "sign_ozon":        [0xFF1D4ED8, 0xFFEC4899, 0xFFFFFFFF, "OZON"],
+            "sign_metro":       [0xFF1E3A8A, 0xFFDC2626, 0xFFFFFFFF, "МЕТР"],
+            "sign_mfc":         [0xFF0284C7, 0xFFFACC15, 0xFFFFFFFF, "МФЦ"],
+            "sign_kiosk":       [0xFFD97706, 0xFF0F172A, 0xFFFFFFFF, "ЛАРЬ"]
+        ]
+        signBlocks.each { bname, cfg -> makeBlockTex(bname, cfg[0], cfg[1], cfg[2], cfg[3]) }
 
-        new File(langDir, "ru_ru.json").text = '{"item.citylive.smartphone":"Смартфон CityOS 9","item.citylive.passport":"Паспорт Гражданина","item.citylive.cheat_remote":"Чит-пульт Города","item.citylive.spray_can":"Баллончик Граффити","item.citylive.sled":"Сани (Снежный курорт)","item.citylive.custom_disc":"Пластинка: Городской Бит","item.citylive.metro_ticket":"Жетон Метро","item.citylive.bank_card":"Банковская карта","item.citylive.cash_5000":"Купюра 5 000 ₽","item.citylive.house_keys":"Ключ от квартиры","item.citylive.gun_license":"Лицензия на оружие","item.citylive.pistol":"Травмат ПМ","item.citylive.cigarette":"Сигарета","item.citylive.vape":"Вейп HQD","item.citylive.coffee":"Стаканчик Кофе","item.citylive.caviar_red":"Красная икра","item.citylive.caviar_black":"Чёрная икра","item.citylive.kinder":"Киндер-сюрприз","item.citylive.music_player":"Плеер","item.citylive.escooter":"Электросамокат 3D","item.citylive.shawarma":"Сочная Шаурма","item.citylive.car_key_lada":"Ключи: Лада Приора","item.citylive.car_key_gelik":"Ключи: Гелик G63","item.citylive.fuel_canister":"Канистра АИ-95","item.citylive.ozon_box":"Посылка OZON","block.citylive.sewer_hatch":"Люк Канализации","block.citylive.graffiti_wall":"Стена с Граффити","block.citylive.metro_turnstile":"Турникет Метро","block.citylive.atm":"Экран Банкомата","block.citylive.elevator_panel":"Панель Лифта","block.citylive.traffic_light":"Светофор","block.citylive.jkh_switch":"Рубильник ЖКХ","block.citylive.extinguisher":"Огнетушитель","block.citylive.vending_machine":"Витрина Вендинга","block.citylive.coffee_machine":"Кофемашина","block.citylive.intercom":"Домофон","block.citylive.gas_pump":"Бензоколонка","block.citylive.sign_pyaterochka":"Вывеска Пятёрочка","block.citylive.sign_bank":"Вывеска Банк","block.citylive.sign_police":"Вывеска Полиция","block.citylive.sign_auto":"Вывеска Автосалон","block.citylive.sign_food":"Вывеска Шаурма","block.citylive.sign_school":"Вывеска Школа","block.citylive.sign_hospital":"Вывеска Больница","block.citylive.sign_gunshop":"Вывеска Оружие","block.citylive.sign_ozon":"Вывеска OZON","block.citylive.sign_metro":"Вывеска МЕТРО"}'
+        new File(langDir, "ru_ru.json").text = '{"item.citylive.smartphone":"Смартфон CityOS 9","item.citylive.passport":"Паспорт Гражданина","item.citylive.cheat_remote":"Чит-пульт Города","item.citylive.spray_can":"Баллончик Граффити","item.citylive.sled":"Сани (Снежный курорт)","item.citylive.custom_disc":"Пластинка: Городской Бит","item.citylive.metro_ticket":"Жетон Метро","item.citylive.bank_card":"Банковская карта","item.citylive.cash_5000":"Купюра 5 000 ₽","item.citylive.house_keys":"Ключ от квартиры","item.citylive.gun_license":"Лицензия на оружие","item.citylive.pistol":"Травмат ПМ","item.citylive.cigarette":"Сигарета","item.citylive.vape":"Вейп HQD","item.citylive.coffee":"Стаканчик Кофе","item.citylive.caviar_red":"Красная икра","item.citylive.caviar_black":"Чёрная икра","item.citylive.kinder":"Киндер-сюрприз","item.citylive.music_player":"Плеер","item.citylive.escooter":"Электросамокат 3D","item.citylive.shawarma":"Сочная Шаурма","item.citylive.car_key_lada":"Ключи: Лада Приора","item.citylive.car_key_gelik":"Ключи: Гелик G63","item.citylive.fuel_canister":"Канистра АИ-95","item.citylive.ozon_box":"Посылка OZON","block.citylive.sewer_hatch":"Люк Канализации","block.citylive.graffiti_wall":"Стена с Граффити","block.citylive.metro_turnstile":"Турникет Метро","block.citylive.atm":"Экран Банкомата","block.citylive.elevator_panel":"Панель Лифта","block.citylive.traffic_light":"Светофор","block.citylive.jkh_switch":"Рубильник ЖКХ","block.citylive.extinguisher":"Огнетушитель","block.citylive.vending_machine":"Витрина Вендинга","block.citylive.coffee_machine":"Кофемашина","block.citylive.intercom":"Домофон","block.citylive.gas_pump":"Бензоколонка","block.citylive.sign_pyaterochka":"Вывеска Пятёрочка","block.citylive.sign_bank":"Вывеска Банк","block.citylive.sign_police":"Вывеска МВД","block.citylive.sign_auto":"Вывеска Автосалон","block.citylive.sign_food":"Вывеска Шаурма","block.citylive.sign_school":"Вывеска Школа","block.citylive.sign_hospital":"Вывеска Больница","block.citylive.sign_gunshop":"Вывеска Оружейная","block.citylive.sign_ozon":"Вывеска OZON","block.citylive.sign_metro":"Вывеска МЕТРО","block.citylive.sign_mfc":"Вывеска МФЦ","block.citylive.sign_kiosk":"Вывеска Ларёк 24/7"}'
         new File(langDir, "en_us.json").text = '{"item.citylive.smartphone":"Smartphone CityOS 9"}'
     }
 }
 
 processResources.dependsOn generateAssets
+jar.dependsOn generateAssets
 tasks.matching { it.name == 'sourcesJar' }.configureEach {
     dependsOn generateAssets
 }
