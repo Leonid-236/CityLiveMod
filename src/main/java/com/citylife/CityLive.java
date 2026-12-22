@@ -455,7 +455,7 @@ public class CityLive implements ModInitializer {
                     if (tickets >= 1 || isNfc) {
                         if (tickets >= 1) player.getInventory().clearOrCountMatchingItems(st -> st.is(METRO_TICKET), 1, player.inventoryMenu.getCraftSlots());
                         else payNfcSound((ServerLevel) world, (ServerPlayer) player, true);
-                        player.teleportTo((ServerLevel) world, pos.getX() + 0.5, pos.getY() - 5, pos.getZ() + 3.5, 0, 0);
+                        player.teleportTo(pos.getX() + 0.5, pos.getY() - 5, pos.getZ() + 3.5);
                         player.sendSystemMessage(Component.literal("§b[Метро] §fПроход разрешён! Садитесь в вагон метро на рельсах."));
                     } else {
                         player.sendSystemMessage(Component.literal("§c[Турникет Метро] §fКупите Жетон Метро у кассира (100 ₽) или приложите Смартфон!"));
