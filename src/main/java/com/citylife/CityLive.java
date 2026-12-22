@@ -1,6 +1,5 @@
 package com.citylive;
 
-import com.mojang.math.Transformation;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -32,10 +31,10 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.monster.Vindicator;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.Snowball;
@@ -51,14 +50,12 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
-import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.*;
 
@@ -227,6 +224,7 @@ public class CityLive implements ModInitializer {
                 player.sendSystemMessage(Component.literal("§6[Мегаполис 5.0] §fПостроен огромный город с рекой, мостом, школой, детсадом, ратушей, МФЦ, больницей, заводом, свалкой, гопниками, снежным курортом и домами с квартирами!"));
             }
         });
+
 
         UseItemCallback.EVENT.register((player, world, hand) -> {
             ItemStack stack = player.getItemInHand(hand);
@@ -423,6 +421,7 @@ public class CityLive implements ModInitializer {
             }
             return InteractionResult.PASS;
         });
+
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
             if (!world.isClientSide && hand == InteractionHand.MAIN_HAND) {
                 BlockPos pos = hitResult.getBlockPos();
@@ -681,7 +680,7 @@ public class CityLive implements ModInitializer {
             }
         });
     }
-       private static void spawn3DVehicle(ServerLevel world, ServerPlayer player, int type) {
+    private static void spawn3DVehicle(ServerLevel world, ServerPlayer player, int type) {
         Boat car = EntityType.BOAT.create(world);
         if (car != null) {
             Vec3 look = player.getLookAngle();
@@ -696,27 +695,12 @@ public class CityLive implements ModInitializer {
             world.addFreshEntity(car);
 
             BlockState bodyState = type == 2 ? Blocks.BLACK_CONCRETE.defaultBlockState() : (type == 1 ? Blocks.WHITE_CONCRETE.defaultBlockState() : Blocks.LIME_CONCRETE.defaultBlockState());
-            net.minecraft.world.entity.item.FallingBlockEntity body = net.minecraft.world.entity.item.FallingBlockEntity.fall(world, BlockPos.containing(cx, cy + 2, cz), bodyState);
+            FallingBlockEntity body = FallingBlockEntity.fall(world, BlockPos.containing(cx, cy + 2, cz), bodyState);
             body.time = -999999;
             body.setNoGravity(true);
             body.dropItem = false;
             body.startRiding(car, true);
 
-            player.startRiding(car, true);
-            carFuel.putIfAbsent(player.getUUID(), 100.0f);
-            player.sendSystemMessage(Component.literal("§e[Транспорт] §f" + title + " готов! Езда: §aW/A/S/D§f, Сигнал: §bПробел§f."));
-        }
-    }
-
-            Display.BlockDisplay body = EntityType.BLOCK_DISPLAY.create(world);
-            if (body != null) {
-                body.moveTo(cx, cy, cz, player.getYRot(), 0);
-                body.setBlockState(type == 2 ? Blocks.BLACK_CONCRETE.defaultBlockState() : (type == 1 ? Blocks.WHITE_CONCRETE.defaultBlockState() : Blocks.LIME_CONCRETE.defaultBlockState()));
-                Vector3f scale = type == 0 ? new Vector3f(0.4f, 0.2f, 1.2f) : new Vector3f(1.5f, 0.6f, 2.4f);
-                body.setTransformation(new Transformation(new Vector3f(-scale.x / 2, 0.1f, -scale.z / 2), null, scale, null));
-                world.addFreshEntity(body);
-                body.startRiding(car, true);
-            }
             player.startRiding(car, true);
             carFuel.putIfAbsent(player.getUUID(), 100.0f);
             player.sendSystemMessage(Component.literal("§e[Транспорт] §f" + title + " готов! Езда: §aW/A/S/D§f, Сигнал: §bПробел§f."));
@@ -808,6 +792,7 @@ public class CityLive implements ModInitializer {
 
         world.setBlockAndUpdate(o.offset(89, 0, 15), GAS_PUMP.defaultBlockState());
         spawnHumanNPC(world, o.offset(91, 0, 13), "§aЗаправщик АЗС §7(ПКМ)", 0x16A34A, false, true);
+
         // Школа, Больница, Ратуша, МФЦ, ЖКХ
         buildBox(world, o.offset(4, 0, 34), 12, 7, 10, Blocks.LIME_TERRACOTTA.defaultBlockState(), Blocks.GREEN_CONCRETE.defaultBlockState(), Direction.NORTH, null);
         for (int x = 7; x <= 12; x++) world.setBlockAndUpdate(o.offset(x, 5, 33), SIGN_SCHOOL.defaultBlockState());
@@ -910,7 +895,6 @@ public class CityLive implements ModInitializer {
             spawnLabel(world, pos.offset(9, fy + 2, 4), "§e§lКв. №" + aptLeft);
             spawnLabel(world, pos.offset(13, fy + 2, 4), "§e§lКв. №" + aptRight);
 
-            // Мебель и интерьер в обеих квартирах
             world.setBlockAndUpdate(pos.offset(2, fy, 2), Blocks.BOOKSHELF.defaultBlockState());
             world.setBlockAndUpdate(pos.offset(4, fy, 4), Blocks.ACACIA_STAIRS.defaultBlockState());
             world.setBlockAndUpdate(pos.offset(5, fy + 2, 6), Blocks.LANTERN.defaultBlockState());
