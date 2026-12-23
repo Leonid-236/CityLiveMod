@@ -58,14 +58,14 @@ tasks.register('generateAssets') {
         def langDir = new File(base, "lang")
         [itemTexDir, blockTexDir, itemModDir, blockModDir, stateDir, langDir].each { it.mkdirs() }
 
-        def makeItemTex = { String name, int bgHex, int fgHex, String badge ->
+        def makeItemTex = { String name, long bgHex, long fgHex, String badge ->
             BufferedImage img = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB)
             Graphics2D g = img.createGraphics()
-            g.setColor(new Color(bgHex, true))
+            g.setColor(new Color((int) bgHex, true))
             g.fillRoundRect(4, 4, 24, 24, 6, 6)
-            g.setColor(new Color(0xFF0F172A, true))
+            g.setColor(new Color((int) 0xFF0F172A, true))
             g.drawRoundRect(4, 4, 24, 24, 6, 6)
-            g.setColor(new Color(fgHex, true))
+            g.setColor(new Color((int) fgHex, true))
             g.setFont(new Font("SansSerif", Font.BOLD, 10))
             g.drawString(badge, 7, 20)
             g.dispose()
@@ -101,15 +101,15 @@ tasks.register('generateAssets') {
         ]
         itemsMap.each { name, cfg -> makeItemTex(name, cfg[0], cfg[1], cfg[2]) }
 
-        def makeBlockTex = { String bname, int bgHex, int borderHex, int textHex, String label ->
+        def makeBlockTex = { String bname, long bgHex, long borderHex, long textHex, String label ->
             BufferedImage img = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB)
             Graphics2D g = img.createGraphics()
-            g.setColor(new Color(bgHex, true))
+            g.setColor(new Color((int) bgHex, true))
             g.fillRect(0, 0, 32, 32)
-            g.setColor(new Color(borderHex, true))
+            g.setColor(new Color((int) borderHex, true))
             g.drawRect(1, 1, 29, 29)
             g.drawRect(2, 2, 27, 27)
-            g.setColor(new Color(textHex, true))
+            g.setColor(new Color((int) textHex, true))
             g.setFont(new Font("SansSerif", Font.BOLD, label.length() > 3 ? 8 : 11))
             g.drawString(label, label.length() > 3 ? 3 : 6, 20)
             g.dispose()
