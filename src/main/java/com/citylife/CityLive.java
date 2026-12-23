@@ -37,7 +37,6 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.entity.vehicle.Boat;
-import net.minecraft.world.entity.vehicle.Minecart;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
@@ -50,7 +49,6 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
-import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -131,7 +129,6 @@ public class CityLive implements ModInitializer {
     public static final Block SIGN_METRO = new Block(FabricBlockSettings.copyOf(Blocks.BLUE_CONCRETE).luminance(12));
     public static final Block SIGN_MFC = new Block(FabricBlockSettings.copyOf(Blocks.LIGHT_BLUE_CONCRETE).luminance(12));
     public static final Block SIGN_KIOSK = new Block(FabricBlockSettings.copyOf(Blocks.ORANGE_CONCRETE).luminance(12));
-
     public static final CreativeModeTab CITY_TAB = FabricItemGroup.builder()
             .icon(() -> new ItemStack(SMARTPHONE))
             .title(Component.literal("Город и Жизнь 7.0"))
@@ -157,7 +154,7 @@ public class CityLive implements ModInitializer {
 
     private static class ComplexVehicle {
         final Boat root;
-        final int type; // 0=scooter, 1=lada, 2=gelik, 3=sled, 4=tram, 5=metro
+        final int type;
         final boolean isNpcTraffic;
         final List<ArmorStand> parts = new ArrayList<>();
         final List<Vec3> offsets = new ArrayList<>();
@@ -339,7 +336,6 @@ public class CityLive implements ModInitializer {
                 String name = trader.getName().getString();
                 int money = balance.getOrDefault(player.getUUID(), 5000);
 
-                // Если у продавца настроено стандартное меню торговли жителей (Ларёк, МФЦ, Оружейник, Касса метро, МузМаг, Шаурма, Пятёрочка)
                 if (!trader.getOffers().isEmpty() && !player.isShiftKeyDown()) {
                     trader.setTradingPlayer(player);
                     trader.openTradingScreen(player, trader.getDisplayName(), 1);
@@ -411,7 +407,6 @@ public class CityLive implements ModInitializer {
             }
             return InteractionResult.PASS;
         });
-
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
             if (!world.isClientSide && hand == InteractionHand.MAIN_HAND) {
                 BlockPos pos = hitResult.getBlockPos();
@@ -671,7 +666,6 @@ public class CityLive implements ModInitializer {
                     syncVehicleParts(cv);
                 }
             }
-
             if (time % 24000 == 0) {
                 long day = time / 24000;
                 if (day > 0 && day % 5 == 0) {
@@ -747,7 +741,7 @@ public class CityLive implements ModInitializer {
         world.addFreshEntity(root);
 
         ComplexVehicle cv = new ComplexVehicle(root, type, isNpcTraffic);
-        if (type == 1 || type == 2) { // Сложная 3D-машина (Create-детализация: кузов, кабина, 4 колеса, фары, стоп-сигналы)
+        if (type == 1 || type == 2) {
             Item body = type == 2 ? Items.BLACK_CONCRETE : Items.WHITE_CONCRETE;
             Item glass = Items.BLACK_STAINED_GLASS;
             addPart(world, cv, 0, -1.1, 0, body);
@@ -763,25 +757,25 @@ public class CityLive implements ModInitializer {
             addPart(world, cv, 0.45, -1.05, 1.05, Items.SEA_LANTERN);
             addPart(world, cv, -0.45, -1.05, -1.05, Items.REDSTONE_BLOCK);
             addPart(world, cv, 0.45, -1.05, -1.05, Items.REDSTONE_BLOCK);
-        } else if (type == 4) { // Красный 3D-Трамвай с пантографом на крыше
+        } else if (type == 4) {
             for (double z = -1.6; z <= 1.6; z += 0.8) {
                 addPart(world, cv, 0, -1.1, z, Items.RED_CONCRETE);
                 addPart(world, cv, 0, -0.4, z, Items.LIGHT_BLUE_STAINED_GLASS);
                 addPart(world, cv, 0, 0.25, z, Items.WHITE_CONCRETE);
             }
             addPart(world, cv, 0, 0.85, 0, Items.IRON_BARS);
-        } else if (type == 5) { // Синий Вагон Метро
+        } else if (type == 5) {
             for (double z = -1.6; z <= 1.6; z += 0.8) {
                 addPart(world, cv, 0, -1.1, z, Items.BLUE_CONCRETE);
                 addPart(world, cv, 0, -0.4, z, Items.CYAN_STAINED_GLASS);
                 addPart(world, cv, 0, 0.25, z, Items.LIGHT_GRAY_CONCRETE);
             }
-        } else if (type == 3) { // 3D-Сани для снежного курорта
+        } else if (type == 3) {
             addPart(world, cv, -0.45, -1.3, 0, Items.IRON_BLOCK);
             addPart(world, cv, 0.45, -1.3, 0, Items.IRON_BLOCK);
             addPart(world, cv, 0, -1.05, 0, Items.OAK_SLAB);
             addPart(world, cv, 0, -0.85, -0.4, Items.RED_CARPET);
-        } else { // 3D-Электросамокат
+        } else {
             addPart(world, cv, 0, -1.35, 0.4, Items.COAL_BLOCK);
             addPart(world, cv, 0, -1.35, -0.4, Items.COAL_BLOCK);
             addPart(world, cv, 0, -1.15, 0, Items.LIME_CONCRETE);
@@ -870,7 +864,6 @@ public class CityLive implements ModInitializer {
         availableApts.clear();
         activeVehicles.clear();
 
-        // 1. Земля, широкая река, арочный мост, снежный курорт и подземная канализация
         for (int x = 0; x < 170; x++) {
             for (int z = 0; z < 160; z++) {
                 boolean isRiver = (x >= 108 && x <= 120);
@@ -891,11 +884,9 @@ public class CityLive implements ModInitializer {
             }
         }
 
-        // Трамвайные пути вдоль главной улицы (z=27) и едущий 3D-Трамвай №7!
         for (int x = 6; x <= 105; x++) world.setBlockAndUpdate(o.offset(x, -1, 27), Blocks.IRON_BLOCK.defaultBlockState());
         spawnComplex3DVehicle(world, null, new Vec3(o.getX() + 15, o.getY() + 0.1, o.getZ() + 27.5), -90f, 4, false);
 
-        // Красивый высокий арочный мост через реку (x=107..121, z=24..31)
         for (int x = 107; x <= 121; x++) {
             int archY = (x <= 114) ? (x - 107) / 2 : (121 - x) / 2;
             for (int z = 24; z <= 31; z++) {
@@ -905,7 +896,6 @@ public class CityLive implements ModInitializer {
             if (x % 4 == 0) buildStreetLamp(world, o.offset(x, archY, 24));
         }
 
-        // Подземная канализация под главной улицей (z=25..29, y=-5..-2) с люками
         for (int x = 10; x <= 107; x++) {
             for (int y = -5; y <= -2; y++) {
                 for (int z = 25; z <= 29; z++) {
@@ -921,7 +911,6 @@ public class CityLive implements ModInitializer {
         for (int y = -4; y <= -2; y++) world.setBlockAndUpdate(o.offset(20, y, 26), Blocks.LADDER.defaultBlockState());
         fillChest(world, o.offset(95, -4, 28), new ItemStack(CASH_5000, 3), new ItemStack(SPRAY_CAN, 1));
 
-        // Светофоры со столбами на перекрёстках и высокие уличные фонари
         buildTrafficLightPole(world, o.offset(31, 0, 23));
         buildTrafficLightPole(world, o.offset(39, 0, 32));
         buildTrafficLightPole(world, o.offset(75, 0, 23));
@@ -929,8 +918,6 @@ public class CityLive implements ModInitializer {
             buildStreetLamp(world, o.offset(x, 0, 23));
             buildStreetLamp(world, o.offset(x, 0, 61));
         }
-
-        // Настоящее МЕТРО со спуском по лестнице под землю на y=-6 и едущим поездом!
         buildMetroEntrance(world, o.offset(38, 0, 48), "§b§lМЕТРО «Центральная» (Спуск вниз)");
         buildMetroEntrance(world, o.offset(128, 0, 48), "§b§lМЕТРО «Снежный Курорт» (Спуск вниз)");
         for (int x = 38; x <= 136; x++) {
@@ -944,7 +931,6 @@ public class CityLive implements ModInitializer {
         }
         spawnComplex3DVehicle(world, null, new Vec3(o.getX() + 44, o.getY() - 4.8, o.getZ() + 53.5), -90f, 5, false);
 
-        // Банк, Пятёрочка, Полиция, Автосалон, АЗС — у каждого читаемая вывеска + 3D-название над крышей
         buildBox(world, o.offset(4, 0, 6), 12, 8, 12, Blocks.QUARTZ_BLOCK.defaultBlockState(), Blocks.GOLD_BLOCK.defaultBlockState(), Direction.SOUTH, null);
         for (int x = 7; x <= 12; x++) world.setBlockAndUpdate(o.offset(x, 6, 18), SIGN_BANK.defaultBlockState());
         spawnLabel(world, o.offset(10, 9, 12), "§e§lCITY BANK (Банк)");
@@ -974,13 +960,10 @@ public class CityLive implements ModInitializer {
         spawnLabel(world, o.offset(66, 8, 12), "§e§lАВТОСАЛОН (Лада / Гелик / Сани)");
         spawnVillagerNPC(world, o.offset(66, 0, 11), "§eАвтодилер §7(ПКМ)", VillagerProfession.TOOLSMITH, true, null);
 
-        // Реальный ЛАРЁК 24/7 с витриной, козырьком, прилавком и торговым меню!
         buildRealKiosk(world, o.offset(71, 0, 52));
-
-        // Живые 3D-машины с водителями на дорогах города!
         spawnComplex3DVehicle(world, null, new Vec3(o.getX() + 14, o.getY() + 0.1, o.getZ() + 25.0), -90f, 1, true);
         spawnComplex3DVehicle(world, null, new Vec3(o.getX() + 55, o.getY() + 0.1, o.getZ() + 29.5), -90f, 2, true);
-        // АЗС, Школа, Больница, Ратуша с колоннами, МФЦ с торговлей, ЖКХ, Оружейник с торговлей
+
         world.setBlockAndUpdate(o.offset(89, 0, 15), Blocks.RED_CONCRETE.defaultBlockState());
         world.setBlockAndUpdate(o.offset(89, 1, 15), GAS_PUMP.defaultBlockState());
         spawnLabel(world, o.offset(89, 3, 15), "§a§lАЗС АИ-95");
@@ -1029,7 +1012,6 @@ public class CityLive implements ModInitializer {
         spawnLabel(world, o.offset(23, 7, 53), "§9§lПВЗ OZON (Выдача заказов)");
         spawnVillagerNPC(world, o.offset(23, 0, 52), "§9ПВЗ OZON §7(ПКМ)", VillagerProfession.LEATHERWORKER, true, null);
 
-        // Огромный Снежный курорт за рекой (x=125..165)
         for (int y = 0; y < 12; y++) {
             for (int z = 8; z <= 28; z++) {
                 for (int dx = 0; dx < 16 - y; dx++) world.setBlockAndUpdate(o.offset(145 + dx, y, z), Blocks.SNOW_BLOCK.defaultBlockState());
@@ -1037,12 +1019,10 @@ public class CityLive implements ModInitializer {
         }
         spawnLabel(world, o.offset(145, 13, 18), "§b§lСНЕЖНЫЙ КУРОРТ (Гора для Саней)");
         spawnVillagerNPC(world, o.offset(138, 0, 18), "§bИнструктор Курорта §7(ПКМ)", VillagerProfession.FLETCHER, true, null);
-        // Настоящие 5-этажные Брежневки с балконами, козырьками подъездов, граффити и квартирами
         buildBrezhnevkaHouse(world, o.offset(4, 0, 72), 5, 100, Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState(), false);
         buildBrezhnevkaHouse(world, o.offset(34, 0, 72), 8, 200, Blocks.BRICKS.defaultBlockState(), true);
         buildBrezhnevkaHouse(world, o.offset(64, 0, 72), 5, 300, Blocks.WHITE_CONCRETE.defaultBlockState(), false);
 
-        // Настоящие Жители-горожане, Бабки, Деды и Дети на улицах
         String[] randomNames = {"Артём", "Максим", "Анна", "Вика", "Дмитрий", "Ольга"};
         VillagerProfession[] profs = {VillagerProfession.NITWIT, VillagerProfession.FARMER, VillagerProfession.LIBRARIAN, VillagerProfession.CLERIC, VillagerProfession.MASON, VillagerProfession.SHEPHERD};
         for (int i = 0; i < 6; i++) {
@@ -1054,7 +1034,6 @@ public class CityLive implements ModInitializer {
     }
 
     private static void buildRealKiosk(ServerLevel world, BlockPos pos) {
-        // Реальный уличный ларёк 5x4x5 с козырьком, витриной из стекла, вывеской и торговым меню!
         for (int x = 0; x < 5; x++) {
             for (int y = 0; y < 4; y++) {
                 for (int z = 0; z < 5; z++) {
@@ -1079,7 +1058,6 @@ public class CityLive implements ModInitializer {
     }
 
     private static void buildMetroEntrance(ServerLevel world, BlockPos pos, String title) {
-        // Стеклянный павильон с буквой М и реальной лестницей вниз на глубину -6 блоков!
         for (int x = 0; x < 7; x++) for (int z = 0; z < 9; z++) {
             if (x == 0 || x == 6 || z == 0) {
                 for (int y = 0; y < 4; y++) world.setBlockAndUpdate(pos.offset(x, y, z), Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState());
@@ -1102,7 +1080,6 @@ public class CityLive implements ModInitializer {
     private static void buildBrezhnevkaHouse(ServerLevel world, BlockPos pos, int floors, int baseNum, BlockState wall, boolean hasLift) {
         int w = 23, d = 14, h = floors * 4 + 1;
         buildBox(world, pos, w, h, d, wall, Blocks.STONE_BRICK_SLAB.defaultBlockState(), Direction.NORTH, null);
-        // Бетонный козырёк над подъездом, домофон, огнетушитель и граффити
         for (int kx = 9; kx <= 13; kx++) {
             world.setBlockAndUpdate(pos.offset(kx, 3, -1), Blocks.STONE_BRICK_SLAB.defaultBlockState());
             world.setBlockAndUpdate(pos.offset(kx, 3, -2), Blocks.STONE_BRICK_SLAB.defaultBlockState());
@@ -1114,14 +1091,12 @@ public class CityLive implements ModInitializer {
 
         for (int f = 0; f < floors; f++) {
             int fy = f * 4;
-            // Межэтажный панельный шов брежневки снаружи
             for (int x = 0; x < w; x++) {
                 world.setBlockAndUpdate(pos.offset(x, fy + 3, 0), Blocks.STONE_BRICKS.defaultBlockState());
                 world.setBlockAndUpdate(pos.offset(x, fy + 3, d - 1), Blocks.STONE_BRICKS.defaultBlockState());
             }
             if (f > 0) {
                 for (int x = 1; x < w - 1; x++) for (int z = 1; z < d - 1; z++) world.setBlockAndUpdate(pos.offset(x, fy - 1, z), Blocks.BIRCH_PLANKS.defaultBlockState());
-                // Настоящие выносные балконы (левый и правый) с полом, боковыми стенками, перилами и выходом!
                 int[] balcStarts = {2, 16};
                 for (int startX : balcStarts) {
                     world.setBlockAndUpdate(pos.offset(startX + 2, fy, 0), Blocks.AIR.defaultBlockState());
@@ -1135,7 +1110,6 @@ public class CityLive implements ModInitializer {
                     world.setBlockAndUpdate(pos.offset(startX + 4, fy, -1), Blocks.WHITE_CONCRETE.defaultBlockState());
                 }
             }
-            // Подъездная лестница между этажами
             if (f < floors - 1) {
                 for (int s = 0; s < 4; s++) {
                     world.setBlockAndUpdate(pos.offset(11, fy + s, 5 + s), Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH));
@@ -1157,7 +1131,6 @@ public class CityLive implements ModInitializer {
             placeLockedDoor(world, pos.offset(13, fy, 4), Direction.WEST, aptRight);
             spawnLabel(world, pos.offset(9, fy + 2, 4), "§e§lКв. №" + aptLeft);
             spawnLabel(world, pos.offset(13, fy + 2, 4), "§e§lКв. №" + aptRight);
-
             world.setBlockAndUpdate(pos.offset(2, fy, 2), Blocks.BOOKSHELF.defaultBlockState());
             world.setBlockAndUpdate(pos.offset(5, fy + 2, 6), Blocks.LANTERN.defaultBlockState());
             placeBed(world, pos.offset(2, fy, 9));
