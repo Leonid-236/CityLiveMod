@@ -58,14 +58,14 @@ tasks.register('generateAssets') {
         def langDir = new File(base, "lang")
         [itemTexDir, blockTexDir, itemModDir, blockModDir, stateDir, langDir].each { it.mkdirs() }
 
-        def makeItemTex = { String name, long bgHex, long fgHex, String badge ->
+        def makeItemTex = { String name, def bgHex, def fgHex, String badge ->
             BufferedImage img = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB)
             Graphics2D g = img.createGraphics()
-            g.setColor(new Color((int) bgHex, true))
+            g.setColor(new Color(bgHex.intValue(), true))
             g.fillRoundRect(4, 4, 24, 24, 6, 6)
-            g.setColor(new Color((int) 0xFF0F172A, true))
+            g.setColor(new Color(0x0F172A))
             g.drawRoundRect(4, 4, 24, 24, 6, 6)
-            g.setColor(new Color((int) fgHex, true))
+            g.setColor(new Color(fgHex.intValue(), true))
             g.setFont(new Font("SansSerif", Font.BOLD, 10))
             g.drawString(badge, 7, 20)
             g.dispose()
@@ -101,15 +101,15 @@ tasks.register('generateAssets') {
         ]
         itemsMap.each { name, cfg -> makeItemTex(name, cfg[0], cfg[1], cfg[2]) }
 
-        def makeBlockTex = { String bname, long bgHex, long borderHex, long textHex, String label ->
+        def makeBlockTex = { String bname, def bgHex, def borderHex, def textHex, String label ->
             BufferedImage img = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB)
             Graphics2D g = img.createGraphics()
-            g.setColor(new Color((int) bgHex, true))
+            g.setColor(new Color(bgHex.intValue(), true))
             g.fillRect(0, 0, 32, 32)
-            g.setColor(new Color((int) borderHex, true))
+            g.setColor(new Color(borderHex.intValue(), true))
             g.drawRect(1, 1, 29, 29)
             g.drawRect(2, 2, 27, 27)
-            g.setColor(new Color((int) textHex, true))
+            g.setColor(new Color(textHex.intValue(), true))
             g.setFont(new Font("SansSerif", Font.BOLD, label.length() > 3 ? 8 : 11))
             g.drawString(label, label.length() > 3 ? 3 : 6, 20)
             g.dispose()
@@ -134,7 +134,6 @@ tasks.register('generateAssets') {
             "gas_pump":        [0xFFB91C1C, 0xFFFFFFFF, 0xFFFACC15, "АЗС"]
         ]
         funcBlocks.each { bname, cfg -> makeBlockTex(bname, cfg[0], cfg[1], cfg[2], cfg[3]) }
-
         def signBlocks = [
             "sign_pyaterochka": [0xFFDC2626, 0xFFFFFFFF, 0xFFFFFFFF, "5-КА"],
             "sign_bank":        [0xFF1E3A8A, 0xFFFACC15, 0xFFFACC15, "БАНК"],
